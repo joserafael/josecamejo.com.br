@@ -20,7 +20,7 @@ class PostController extends BaseApiController
             ->where('blog_posts.status', 'published')
             ->groupStart()
                 ->where('blog_posts.published_at <=', date('Y-m-d H:i:s'))
-                ->orWhere('blog_posts.published_at IS NULL', null, false)
+                ->orWhere('blog_posts.published_at', null)
             ->groupEnd();
 
         if ($language = $this->request->getGet('language')) {

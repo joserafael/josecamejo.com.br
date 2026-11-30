@@ -94,7 +94,7 @@ class CreateBlogImagesTable extends Migration
         $this->forge->addPrimaryKey('id');
         $this->forge->addUniqueKey('slug', 'blog_images_slug_unique');
         $this->forge->addKey(['is_active', 'language'], false, false, 'blog_images_is_active_language_index');
-        $this->forge->createTable('blog_images', true, ['ENGINE' => 'InnoDB']);
+        $this->forge->createTable('blog_images', true);
     }
 
     public function down(): void

@@ -56,7 +56,7 @@ class CreateBlogTagsTable extends Migration
         $this->forge->addUniqueKey('slug', 'blog_tags_slug_unique');
         $this->forge->addKey('is_active', false, false, 'blog_tags_is_active_index');
         $this->forge->addKey(['language', 'is_active'], false, false, 'blog_tags_language_is_active_index');
-        $this->forge->createTable('blog_tags', true, ['ENGINE' => 'InnoDB']);
+        $this->forge->createTable('blog_tags', true);
     }
 
     public function down(): void

@@ -53,7 +53,7 @@ class CreateUsersTable extends Migration
 
         $this->forge->addPrimaryKey('id');
         $this->forge->addUniqueKey('email', 'users_email_unique');
-        $this->forge->createTable('users', true, ['ENGINE' => 'InnoDB']);
+        $this->forge->createTable('users', true);
     }
 
     public function down(): void

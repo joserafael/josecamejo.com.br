@@ -70,7 +70,7 @@ class CreateMessagesTable extends Migration
 
         $this->forge->addPrimaryKey('id');
         $this->forge->addKey(['is_read', 'is_replied'], false, false, 'messages_read_replied_index');
-        $this->forge->createTable('messages', true, ['ENGINE' => 'InnoDB']);
+        $this->forge->createTable('messages', true);
     }
 
     public function down(): void

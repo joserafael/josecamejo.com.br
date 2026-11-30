@@ -109,10 +109,10 @@ class CreateBlogPostsTable extends Migration
         $this->forge->addKey(['status', 'published_at'], false, false, 'blog_posts_status_published_at_index');
         $this->forge->addKey(['language', 'status'], false, false, 'blog_posts_language_status_index');
         $this->forge->addKey(['is_featured', 'status'], false, false, 'blog_posts_featured_status_index');
-        $this->forge->addForeignKey('blog_category_id', 'blog_categories', 'id', 'RESTRICT', 'CASCADE', 'blog_posts_blog_category_id_foreign');
-        $this->forge->addForeignKey('blog_subcategory_id', 'blog_subcategories', 'id', 'SET NULL', 'CASCADE', 'blog_posts_blog_subcategory_id_foreign');
-        $this->forge->addForeignKey('user_id', 'users', 'id', 'CASCADE', 'CASCADE', 'blog_posts_user_id_foreign');
-        $this->forge->createTable('blog_posts', true, ['ENGINE' => 'InnoDB']);
+        $this->forge->addForeignKey('blog_category_id', 'blog_categories', 'id', 'RESTRICT', 'CASCADE');
+        $this->forge->addForeignKey('blog_subcategory_id', 'blog_subcategories', 'id', 'SET NULL', 'CASCADE');
+        $this->forge->addForeignKey('user_id', 'users', 'id', 'CASCADE', 'CASCADE');
+        $this->forge->createTable('blog_posts', true);
     }
 
     public function down(): void

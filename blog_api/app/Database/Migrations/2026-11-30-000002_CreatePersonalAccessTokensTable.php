@@ -57,7 +57,7 @@ class CreatePersonalAccessTokensTable extends Migration
         $this->forge->addUniqueKey('token', 'personal_access_tokens_token_unique');
         $this->forge->addKey(['tokenable_type', 'tokenable_id'], false, false, 'personal_access_tokens_tokenable_index');
         $this->forge->addKey('expires_at', false, false, 'personal_access_tokens_expires_at_index');
-        $this->forge->createTable('personal_access_tokens', true, ['ENGINE' => 'InnoDB']);
+        $this->forge->createTable('personal_access_tokens', true);
     }
 
     public function down(): void

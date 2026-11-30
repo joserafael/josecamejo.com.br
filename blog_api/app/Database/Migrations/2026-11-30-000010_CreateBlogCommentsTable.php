@@ -81,10 +81,10 @@ class CreateBlogCommentsTable extends Migration
         $this->forge->addKey(['blog_post_id', 'status'], false, false, 'blog_comments_blog_post_id_status_index');
         $this->forge->addKey('parent_id', false, false, 'blog_comments_parent_id_index');
         $this->forge->addKey('status', false, false, 'blog_comments_status_index');
-        $this->forge->addForeignKey('blog_post_id', 'blog_posts', 'id', 'CASCADE', 'CASCADE', 'blog_comments_blog_post_id_foreign');
-        $this->forge->addForeignKey('parent_id', 'blog_comments', 'id', 'CASCADE', 'CASCADE', 'blog_comments_parent_id_foreign');
-        $this->forge->addForeignKey('approved_by', 'users', 'id', 'SET NULL', 'CASCADE', 'blog_comments_approved_by_foreign');
-        $this->forge->createTable('blog_comments', true, ['ENGINE' => 'InnoDB']);
+        $this->forge->addForeignKey('blog_post_id', 'blog_posts', 'id', 'CASCADE', 'CASCADE');
+        $this->forge->addForeignKey('parent_id', 'blog_comments', 'id', 'CASCADE', 'CASCADE');
+        $this->forge->addForeignKey('approved_by', 'users', 'id', 'SET NULL', 'CASCADE');
+        $this->forge->createTable('blog_comments', true);
     }
 
     public function down(): void

@@ -56,7 +56,7 @@ class CreateBlogCategoriesTable extends Migration
         $this->forge->addUniqueKey('slug', 'blog_categories_slug_unique');
         $this->forge->addKey(['is_active', 'sort_order'], false, false, 'blog_categories_is_active_sort_order_index');
         $this->forge->addKey(['language', 'is_active'], false, false, 'blog_categories_language_is_active_index');
-        $this->forge->createTable('blog_categories', true, ['ENGINE' => 'InnoDB']);
+        $this->forge->createTable('blog_categories', true);
     }
 
     public function down(): void

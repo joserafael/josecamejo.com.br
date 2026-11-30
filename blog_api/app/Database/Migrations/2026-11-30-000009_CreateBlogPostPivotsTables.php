@@ -48,9 +48,9 @@ class CreateBlogPostPivotsTables extends Migration
         $this->forge->addPrimaryKey('id');
         $this->forge->addUniqueKey(['blog_post_id', 'blog_image_id'], 'blog_post_image_post_image_unique');
         $this->forge->addKey(['blog_post_id', 'sort_order'], false, false, 'blog_post_image_post_sort_index');
-        $this->forge->addForeignKey('blog_post_id', 'blog_posts', 'id', 'CASCADE', 'CASCADE', 'blog_post_image_blog_post_id_foreign');
-        $this->forge->addForeignKey('blog_image_id', 'blog_images', 'id', 'CASCADE', 'CASCADE', 'blog_post_image_blog_image_id_foreign');
-        $this->forge->createTable('blog_post_image', true, ['ENGINE' => 'InnoDB']);
+        $this->forge->addForeignKey('blog_post_id', 'blog_posts', 'id', 'CASCADE', 'CASCADE');
+        $this->forge->addForeignKey('blog_image_id', 'blog_images', 'id', 'CASCADE', 'CASCADE');
+        $this->forge->createTable('blog_post_image', true);
 
         // blog_post_tag
         $this->forge->addField([
@@ -81,9 +81,9 @@ class CreateBlogPostPivotsTables extends Migration
         ]);
         $this->forge->addPrimaryKey('id');
         $this->forge->addUniqueKey(['blog_post_id', 'blog_tag_id'], 'blog_post_tag_post_tag_unique');
-        $this->forge->addForeignKey('blog_post_id', 'blog_posts', 'id', 'CASCADE', 'CASCADE', 'blog_post_tag_blog_post_id_foreign');
-        $this->forge->addForeignKey('blog_tag_id', 'blog_tags', 'id', 'CASCADE', 'CASCADE', 'blog_post_tag_blog_tag_id_foreign');
-        $this->forge->createTable('blog_post_tag', true, ['ENGINE' => 'InnoDB']);
+        $this->forge->addForeignKey('blog_post_id', 'blog_posts', 'id', 'CASCADE', 'CASCADE');
+        $this->forge->addForeignKey('blog_tag_id', 'blog_tags', 'id', 'CASCADE', 'CASCADE');
+        $this->forge->createTable('blog_post_tag', true);
 
         // blog_post_video
         $this->forge->addField([
@@ -125,9 +125,9 @@ class CreateBlogPostPivotsTables extends Migration
         $this->forge->addPrimaryKey('id');
         $this->forge->addUniqueKey(['blog_post_id', 'blog_video_id'], 'blog_post_video_post_video_unique');
         $this->forge->addKey(['blog_post_id', 'sort_order'], false, false, 'blog_post_video_post_sort_index');
-        $this->forge->addForeignKey('blog_post_id', 'blog_posts', 'id', 'CASCADE', 'CASCADE', 'blog_post_video_blog_post_id_foreign');
-        $this->forge->addForeignKey('blog_video_id', 'blog_videos', 'id', 'CASCADE', 'CASCADE', 'blog_post_video_blog_video_id_foreign');
-        $this->forge->createTable('blog_post_video', true, ['ENGINE' => 'InnoDB']);
+        $this->forge->addForeignKey('blog_post_id', 'blog_posts', 'id', 'CASCADE', 'CASCADE');
+        $this->forge->addForeignKey('blog_video_id', 'blog_videos', 'id', 'CASCADE', 'CASCADE');
+        $this->forge->createTable('blog_post_video', true);
     }
 
     public function down(): void

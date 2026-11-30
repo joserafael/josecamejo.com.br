@@ -61,8 +61,8 @@ class CreateBlogSubcategoriesTable extends Migration
         $this->forge->addUniqueKey('slug', 'blog_subcategories_slug_unique');
         $this->forge->addKey(['blog_category_id', 'is_active', 'sort_order'], false, false, 'blog_subcategories_cat_active_sort_index');
         $this->forge->addKey(['language', 'is_active'], false, false, 'blog_subcategories_language_is_active_index');
-        $this->forge->addForeignKey('blog_category_id', 'blog_categories', 'id', 'CASCADE', 'CASCADE', 'blog_subcategories_blog_category_id_foreign');
-        $this->forge->createTable('blog_subcategories', true, ['ENGINE' => 'InnoDB']);
+        $this->forge->addForeignKey('blog_category_id', 'blog_categories', 'id', 'CASCADE', 'CASCADE');
+        $this->forge->createTable('blog_subcategories', true);
     }
 
     public function down(): void
