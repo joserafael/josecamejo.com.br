@@ -1,33 +1,37 @@
 services:
-  web:
+  nginx:
     build:
       context: .
-      dockerfile: Dockerfile.web.prod
+      dockerfile: Dockerfile.nginx.prod
       args:
         VITE_API_BASE_URL: /api/v1
     restart: unless-stopped
     expose:
       - "80"
     volumes:
-      - blog_uploads:/usr/share/nginx/html/uploads:ro
+      - uploads_data:/var/www/html/blog_api/public/uploads:ro
     depends_on:
       - app
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     networks:
-      - blog_net
+      - app_network
 
   app:
     build:
       context: .
-      dockerfile: Dockerfile.php.prod
+      dockerfile: Dockerfile.prod
     restart: unless-stopped
     environment:
       CI_ENVIRONMENT: production
-      app.baseURL: ${APP_BASE_URL}
-      app.indexPage: ""
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      app.baseURL: ${APP_BASE_URL:-https://josecamejo.com.br/}
       encryption.key: ${ENCRYPTION_KEY}
       # MySQL
       database.default.hostname: db
-      database.default.port: 3306
       database.default.database: ${MYSQL_DATABASE:-blog_db}
       database.default.username: ${MYSQL_USER:-blog_user}
       database.default.password: ${MYSQL_PASSWORD}
@@ -35,20 +39,30 @@ services:
       # Redis
       cache.handler: redis
       cache.redis.host: redis
-      cache.redis.password: ""
       cache.redis.port: 6379
+      cache.redis.password: ${REDIS_PASSWORD:-}
       cache.redis.timeout: 0
       cache.redis.database: 0
+      # SMTP Email
+      email.fromEmail: ${SMTP_FROM_EMAIL:-noreply@josecamejo.com.br}
+      email.fromName: ${SMTP_FROM_NAME:-José Rafael Camejo}
+      email.protocol: smtp
+      email.SMTPHost: ${SMTP_HOST:-localhost}
+      email.SMTPPort: ${SMTP_PORT:-587}
+      email.SMTPUser: ${SMTP_USER:-}
+      email.SMTPPass: ${SMTP_PASS:-}
+      email.SMTPCrypto: ${SMTP_CRYPTO:-tls}
+      email.mailType: html
+      email.charset: utf-8
     volumes:
-      - blog_uploads:/var/www/html/blog_api/public/uploads
-      - blog_logs:/var/www/html/blog_api/writable/logs
+      - uploads_data:/var/www/html/blog_api/public/uploads
     depends_on:
       db:
         condition: service_healthy
       redis:
-        condition: service_healthy
+        condition: service_started
     networks:
-      - blog_net
+      - app_network
 
   db:
     image: mysql:8.0
@@ -58,36 +72,30 @@ services:
       MYSQL_USER: ${MYSQL_USER:-blog_user}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-    volumes:
-      - mysql_data:/var/lib/mysql
     healthcheck:
       test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -u root --silent"]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 30s
+      start_period: 25s
+    volumes:
+      - mysql_data:/var/lib/mysql
     networks:
-      - blog_net
+      - app_network
 
   redis:
     image: redis:alpine
     restart: unless-stopped
     volumes:
       - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
     networks:
-      - blog_net
+      - app_network
 
 volumes:
   mysql_data:
   redis_data:
-  blog_uploads:
-  blog_logs:
+  uploads_data:
 
 networks:
-  blog_net:
+  app_network:
     driver: bridge

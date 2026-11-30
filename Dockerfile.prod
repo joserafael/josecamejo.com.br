@@ -1,0 +1,44 @@
+FROM php:8.6-fpm-alpine
+
+WORKDIR /var/www/html/blog_api
+
+RUN apk add --no-cache \
+    mysql-client \
+    git \
+    unzip
+
+COPY --from=mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
+
+RUN install-php-extensions \
+    mysqli \
+    pdo_mysql \
+    zip \
+    intl \
+    gd \
+    mbstring \
+    exif \
+    pcntl \
+    bcmath \
+    redis-6.4.0RC1
+
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# Install PHP dependencies first for better layer caching
+COPY blog_api/composer.json blog_api/composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+
+# Copy application source
+COPY blog_api/ ./
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+# PHP production upload & memory limits
+RUN { \
+    echo "upload_max_filesize=105M"; \
+    echo "post_max_size=110M"; \
+    echo "memory_limit=256M"; \
+} > /usr/local/etc/php/conf.d/uploads.ini
+
+EXPOSE 9000
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["php-fpm"]
