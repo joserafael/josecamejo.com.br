@@ -17,8 +17,6 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-    networks:
-      - app_network
 
   app:
     build:
@@ -61,8 +59,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
-    networks:
-      - app_network
 
   db:
     image: mysql:8.0
@@ -80,22 +76,14 @@ services:
       start_period: 25s
     volumes:
       - mysql_data:/var/lib/mysql
-    networks:
-      - app_network
 
   redis:
     image: redis:alpine
     restart: unless-stopped
     volumes:
       - redis_data:/data
-    networks:
-      - app_network
 
 volumes:
   mysql_data:
   redis_data:
   uploads_data:
-
-networks:
-  app_network:
-    driver: bridge
