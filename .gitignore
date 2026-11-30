@@ -76,9 +76,11 @@ results/
 phpunit*.xml
 
 #-------------------------
-# Composer
+# Composer & Node
 #-------------------------
 vendor/
+node_modules/
+blog_frontend/dist/
 
 #-------------------------
 # IDE / Development Files
