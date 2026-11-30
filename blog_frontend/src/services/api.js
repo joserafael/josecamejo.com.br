@@ -1,0 +1,190 @@
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+
+function getToken() {
+  return localStorage.getItem('blog_admin_token') || '';
+}
+
+function buildQuery(params = {}) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      query.set(key, String(value));
+    }
+  });
+  const qs = query.toString();
+  return qs ? `?${qs}` : '';
+}
+
+async function request(path, options = {}) {
+  const isFormData = options.body instanceof FormData;
+  const headers = {
+    Accept: 'application/json',
+    ...(!isFormData && options.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(options.auth ? { Authorization: `Bearer ${getToken()}` } : {}),
+    ...(options.headers || {}),
+  };
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const error = new Error(data.message || data.error || 'Request failed');
+    error.status = response.status;
+    error.errors = data.messages || data.errors || {};
+    error.data = data;
+    throw error;
+  }
+
+  return data;
+}
+
+export const api = {
+  // Public
+  getCaptcha() {
+    return request('/captcha');
+  },
+  sendMessage(payload) {
+    return request('/messages', { method: 'POST', body: JSON.stringify(payload) });
+  },
+  getPosts(params = {}) {
+    return request(`/posts${buildQuery(params)}`);
+  },
+  getPost(slug) {
+    return request(`/posts/${encodeURIComponent(slug)}`);
+  },
+  getPostComments(slug) {
+    return request(`/posts/${encodeURIComponent(slug)}/comments`);
+  },
+  submitComment(slug, payload) {
+    return request(`/posts/${encodeURIComponent(slug)}/comments`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  getCategories(language) {
+    return request(`/categories${buildQuery({ language })}`);
+  },
+  getTags(language) {
+    return request(`/tags${buildQuery({ language })}`);
+  },
+
+  // Auth
+  login(payload) {
+    return request('/auth/login', { method: 'POST', body: JSON.stringify(payload) });
+  },
+  me() {
+    return request('/auth/me', { auth: true });
+  },
+  logout() {
+    return request('/auth/logout', { method: 'POST', auth: true });
+  },
+
+  // Admin: Posts
+  adminListPosts(params = {}) {
+    return request(`/admin/posts${buildQuery(params)}`, { auth: true });
+  },
+  adminGetPost(id) {
+    return request(`/admin/posts/${id}`, { auth: true });
+  },
+  adminCreatePost(payload) {
+    return request('/admin/posts', { method: 'POST', body: JSON.stringify(payload), auth: true });
+  },
+  adminUpdatePost(id, payload) {
+    return request(`/admin/posts/${id}`, { method: 'PATCH', body: JSON.stringify(payload), auth: true });
+  },
+  adminDeletePost(id) {
+    return request(`/admin/posts/${id}`, { method: 'DELETE', auth: true });
+  },
+
+  // Admin: Categories & Subcategories
+  adminListCategories(params = {}) {
+    return request(`/admin/categories${buildQuery(params)}`, { auth: true });
+  },
+  adminCreateCategory(payload) {
+    return request('/admin/categories', { method: 'POST', body: JSON.stringify(payload), auth: true });
+  },
+  adminUpdateCategory(id, payload) {
+    return request(`/admin/categories/${id}`, { method: 'PATCH', body: JSON.stringify(payload), auth: true });
+  },
+  adminDeleteCategory(id) {
+    return request(`/admin/categories/${id}`, { method: 'DELETE', auth: true });
+  },
+  adminListSubcategories(params = {}) {
+    return request(`/admin/subcategories${buildQuery(params)}`, { auth: true });
+  },
+  adminCreateSubcategory(payload) {
+    return request('/admin/subcategories', { method: 'POST', body: JSON.stringify(payload), auth: true });
+  },
+  adminUpdateSubcategory(id, payload) {
+    return request(`/admin/subcategories/${id}`, { method: 'PATCH', body: JSON.stringify(payload), auth: true });
+  },
+  adminDeleteSubcategory(id) {
+    return request(`/admin/subcategories/${id}`, { method: 'DELETE', auth: true });
+  },
+
+  // Admin: Tags
+  adminListTags(params = {}) {
+    return request(`/admin/tags${buildQuery(params)}`, { auth: true });
+  },
+  adminCreateTag(payload) {
+    return request('/admin/tags', { method: 'POST', body: JSON.stringify(payload), auth: true });
+  },
+  adminUpdateTag(id, payload) {
+    return request(`/admin/tags/${id}`, { method: 'PATCH', body: JSON.stringify(payload), auth: true });
+  },
+  adminDeleteTag(id) {
+    return request(`/admin/tags/${id}`, { method: 'DELETE', auth: true });
+  },
+
+  // Admin: Media
+  adminListImages(params = {}) {
+    return request(`/admin/images${buildQuery(params)}`, { auth: true });
+  },
+  adminUploadImage(formData) {
+    return request('/admin/images', { method: 'POST', body: formData, auth: true });
+  },
+  adminDeleteImage(id) {
+    return request(`/admin/images/${id}`, { method: 'DELETE', auth: true });
+  },
+  adminListVideos(params = {}) {
+    return request(`/admin/videos${buildQuery(params)}`, { auth: true });
+  },
+  adminUploadVideo(formData) {
+    return request('/admin/videos', { method: 'POST', body: formData, auth: true });
+  },
+  adminDeleteVideo(id) {
+    return request(`/admin/videos/${id}`, { method: 'DELETE', auth: true });
+  },
+
+  // Admin: Comments
+  adminListComments(params = {}) {
+    return request(`/admin/comments${buildQuery(params)}`, { auth: true });
+  },
+  adminApproveComment(id) {
+    return request(`/admin/comments/${id}/approve`, { method: 'PATCH', auth: true });
+  },
+  adminRejectComment(id) {
+    return request(`/admin/comments/${id}/reject`, { method: 'PATCH', auth: true });
+  },
+  adminDeleteComment(id) {
+    return request(`/admin/comments/${id}`, { method: 'DELETE', auth: true });
+  },
+
+  // Admin: Messages
+  adminListMessages(params = {}) {
+    return request(`/admin/messages${buildQuery(params)}`, { auth: true });
+  },
+  adminGetMessage(id) {
+    return request(`/admin/messages/${id}`, { auth: true });
+  },
+  adminReplyMessage(id, payload) {
+    return request(`/admin/messages/${id}/reply`, { method: 'POST', body: JSON.stringify(payload), auth: true });
+  },
+  adminDeleteMessage(id) {
+    return request(`/admin/messages/${id}`, { method: 'DELETE', auth: true });
+  },
+};

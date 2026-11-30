@@ -1,0 +1,959 @@
+{
+  "info": {
+    "_postman_id": "7f3c8e12-4a2b-4d91-9f0c-2c8d5e9a1b01",
+    "name": "Personal Blog API (CodeIgniter 4)",
+    "description": "Documentação completa da API do Blog Pessoal construída em CodeIgniter 4.\n\n### Autenticação\n- Os endpoints em **Admin** e os endpoints autenticados de **Auth** utilizam **Bearer Token** (`Authorization: Bearer <token>`), compatível com `personal_access_tokens`.\n- Execute **Auth > Login** para obter um token: o script de pós-resposta salva automaticamente o token na variável `{{token}}`.\n\n### Credenciais Seed (ambiente local)\n- **Email:** `admin@blog.local`\n- **Password:** `password`\n\n### Paginação\nEndpoints paginados aceitam `page` e `per_page` e retornam:\n```json\n{\n  \"data\": [...],\n  \"meta\": {\n    \"current_page\": 1,\n    \"per_page\": 12,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}\n```\n\n### Idiomas suportados\n`pt`, `en`, `es`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080/api/v1", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "post_slug", "value": "welcome-to-my-blog", "type": "string" },
+    { "key": "category_slug", "value": "technology", "type": "string" },
+    { "key": "post_id", "value": "1", "type": "string" },
+    { "key": "category_id", "value": "1", "type": "string" },
+    { "key": "subcategory_id", "value": "1", "type": "string" },
+    { "key": "tag_id", "value": "1", "type": "string" },
+    { "key": "image_id", "value": "1", "type": "string" },
+    { "key": "video_id", "value": "1", "type": "string" },
+    { "key": "comment_id", "value": "1", "type": "string" },
+    { "key": "message_id", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Autenticação por Bearer Token (`personal_access_tokens`).",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const res = pm.response.json();",
+                  "    if (res.token) {",
+                  "        pm.collectionVariables.set('token', res.token);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@blog.local\",\n  \"password\": \"password\",\n  \"device_name\": \"postman\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Autentica um usuário e retorna um Bearer token. Salva automaticamente o token na variável `{{token}}`."
+          }
+        },
+        {
+          "name": "Me (Authenticated User)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "me"]
+            },
+            "description": "Retorna os dados do usuário autenticado pelo Bearer token atual."
+          }
+        },
+        {
+          "name": "Logout (Current Token)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "logout"]
+            },
+            "description": "Revoga apenas o token atual."
+          }
+        },
+        {
+          "name": "Logout All (All Sessions)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/auth/logout-all",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "logout-all"]
+            },
+            "description": "Revoga todos os tokens ativos do usuário autenticado."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public - Posts & Comments",
+      "description": "Endpoints públicos para listagem/leitura de posts publicados e envio de comentários.",
+      "auth": { "type": "noauth" },
+      "item": [
+        {
+          "name": "List Published Posts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/posts?page=1&per_page=12",
+              "host": ["{{base_url}}"],
+              "path": ["posts"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "per_page", "value": "12" },
+                { "key": "language", "value": "en", "description": "pt, en ou es", "disabled": true },
+                { "key": "category", "value": "technology", "description": "Slug ou ID da categoria", "disabled": true },
+                { "key": "subcategory", "value": "backend", "description": "Slug ou ID da subcategoria", "disabled": true },
+                { "key": "tag", "value": "php", "description": "Slug ou ID da tag", "disabled": true },
+                { "key": "featured", "value": "1", "description": "1 ou true para apenas destaques", "disabled": true },
+                { "key": "search", "value": "blog", "description": "Busca em título, excerpt e conteúdo", "disabled": true }
+              ]
+            },
+            "description": "Lista posts publicados com paginação, categoria, subcategoria, autor e tags."
+          }
+        },
+        {
+          "name": "Get Post by Slug",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/posts/{{post_slug}}",
+              "host": ["{{base_url}}"],
+              "path": ["posts", "{{post_slug}}"]
+            },
+            "description": "Retorna um post publicado pelo slug, com categoria, subcategoria, autor, tags, imagens, vídeos e árvore de comentários aprovados. Incrementa `views_count`."
+          }
+        },
+        {
+          "name": "List Approved Comments for Post",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/posts/{{post_slug}}/comments",
+              "host": ["{{base_url}}"],
+              "path": ["posts", "{{post_slug}}", "comments"]
+            },
+            "description": "Lista os comentários aprovados do post em formato de árvore aninhada (`replies`)."
+          }
+        },
+        {
+          "name": "Submit Comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"author_name\": \"Maria Silva\",\n  \"author_email\": \"maria@example.com\",\n  \"author_website\": \"https://maria.dev\",\n  \"content\": \"Excelente artigo, obrigado por compartilhar!\",\n  \"parent_id\": null\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/posts/{{post_slug}}/comments",
+              "host": ["{{base_url}}"],
+              "path": ["posts", "{{post_slug}}", "comments"]
+            },
+            "description": "Envia um novo comentário (ou resposta usando `parent_id`). O comentário é criado com status `pending` aguardando moderação."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public - Categories, Tags & Contact",
+      "description": "Endpoints públicos de taxonomia e formulário de contato.",
+      "auth": { "type": "noauth" },
+      "item": [
+        {
+          "name": "List Categories",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/categories",
+              "host": ["{{base_url}}"],
+              "path": ["categories"],
+              "query": [
+                { "key": "language", "value": "en", "description": "pt, en ou es", "disabled": true }
+              ]
+            },
+            "description": "Lista categorias ativas com suas subcategorias ativas."
+          }
+        },
+        {
+          "name": "Get Category by Slug",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/categories/{{category_slug}}",
+              "host": ["{{base_url}}"],
+              "path": ["categories", "{{category_slug}}"]
+            },
+            "description": "Retorna os detalhes de uma categoria ativa e suas subcategorias."
+          }
+        },
+        {
+          "name": "List Tags",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/tags",
+              "host": ["{{base_url}}"],
+              "path": ["tags"],
+              "query": [
+                { "key": "language", "value": "en", "description": "pt, en ou es", "disabled": true }
+              ]
+            },
+            "description": "Lista todas as tags ativas."
+          }
+        },
+        {
+          "name": "Send Contact Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"João Pereira\",\n  \"email\": \"joao@example.com\",\n  \"subject\": \"Contato sobre projeto\",\n  \"message\": \"Olá José, gostaria de conversar sobre um projeto de API.\",\n  \"phone\": \"+55 11 99999-9999\",\n  \"company\": \"Acme Corp\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/messages",
+              "host": ["{{base_url}}"],
+              "path": ["messages"]
+            },
+            "description": "Envia uma mensagem através do formulário de contato do blog."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Posts",
+      "description": "Gerenciamento completo de posts (requer Bearer Token de usuário com `is_admin = 1`).",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List All Posts (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/posts?page=1&per_page=15",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "posts"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "per_page", "value": "15" },
+                { "key": "status", "value": "published", "description": "draft, published ou archived", "disabled": true },
+                { "key": "language", "value": "pt", "description": "pt, en ou es", "disabled": true },
+                { "key": "blog_category_id", "value": "1", "disabled": true },
+                { "key": "search", "value": "", "disabled": true }
+              ]
+            },
+            "description": "Lista todos os posts (rascunhos, publicados e arquivados)."
+          }
+        },
+        {
+          "name": "Get Post by ID (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/posts/{{post_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "posts", "{{post_id}}"]
+            },
+            "description": "Retorna um post completo com tags, imagens e vídeos associados."
+          }
+        },
+        {
+          "name": "Create Post",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Construindo APIs com CodeIgniter 4\",\n  \"excerpt\": \"Guia prático de arquitetura REST em CI4.\",\n  \"content\": \"<p>Conteúdo completo do post aqui...</p>\",\n  \"featured_image\": null,\n  \"meta_title\": \"Construindo APIs com CodeIgniter 4\",\n  \"meta_description\": \"Guia prático de arquitetura REST em CI4.\",\n  \"language\": \"pt\",\n  \"status\": \"published\",\n  \"is_featured\": false,\n  \"allow_comments\": true,\n  \"sort_order\": 0,\n  \"blog_category_id\": 1,\n  \"blog_subcategory_id\": 1,\n  \"tag_ids\": [1, 2],\n  \"images\": [],\n  \"videos\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/posts",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "posts"]
+            },
+            "description": "Cria um novo post. Gera `slug` único automaticamente se omitido e define `published_at` automaticamente quando `status` for `published`. Aceita `tag_ids`, `images` (`[{blog_image_id, sort_order, caption}]`) e `videos` (`[{blog_video_id, sort_order, caption}]`)."
+          }
+        },
+        {
+          "name": "Update Post",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Título Atualizado\",\n  \"status\": \"published\",\n  \"is_featured\": true,\n  \"tag_ids\": [1, 2]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/posts/{{post_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "posts", "{{post_id}}"]
+            },
+            "description": "Atualiza parcialmente (`PATCH`) ou totalmente (`PUT`) um post e sincroniza relações quando enviadas."
+          }
+        },
+        {
+          "name": "Delete Post",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/posts/{{post_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "posts", "{{post_id}}"]
+            },
+            "description": "Remove o post (cascata remove vínculos de tags, imagens, vídeos e comentários)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Categories",
+      "description": "CRUD de categorias (`blog_categories`).",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List Categories (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/categories",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "categories"],
+              "query": [
+                { "key": "language", "value": "pt", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Category",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/categories/{{category_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "categories", "{{category_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Create Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"DevOps\",\n  \"description\": \"Docker, CI/CD e infraestrutura.\",\n  \"language\": \"pt\",\n  \"is_active\": true,\n  \"sort_order\": 2\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/categories",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "categories"]
+            }
+          }
+        },
+        {
+          "name": "Update Category",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"DevOps & Cloud\",\n  \"is_active\": true,\n  \"sort_order\": 2\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/categories/{{category_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "categories", "{{category_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Category",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/categories/{{category_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "categories", "{{category_id}}"]
+            },
+            "description": "Remove a categoria. Retorna 409 se houver posts vinculados."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Subcategories",
+      "description": "CRUD de subcategorias (`blog_subcategories`).",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List Subcategories",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/subcategories",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "subcategories"],
+              "query": [
+                { "key": "blog_category_id", "value": "1", "disabled": true },
+                { "key": "language", "value": "pt", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Subcategory",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/subcategories/{{subcategory_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "subcategories", "{{subcategory_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Create Subcategory",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"blog_category_id\": 1,\n  \"name\": \"Docker\",\n  \"description\": \"Containers e Compose.\",\n  \"language\": \"pt\",\n  \"is_active\": true,\n  \"sort_order\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/subcategories",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "subcategories"]
+            }
+          }
+        },
+        {
+          "name": "Update Subcategory",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Docker & Containers\",\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/subcategories/{{subcategory_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "subcategories", "{{subcategory_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Subcategory",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/subcategories/{{subcategory_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "subcategories", "{{subcategory_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Tags",
+      "description": "CRUD de tags (`blog_tags`).",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List Tags (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/tags",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "tags"],
+              "query": [
+                { "key": "language", "value": "pt", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Tag",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/tags/{{tag_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "tags", "{{tag_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Create Tag",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Docker\",\n  \"description\": \"Artigos sobre Docker\",\n  \"language\": \"pt\",\n  \"is_active\": true,\n  \"color\": \"#2496ed\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/tags",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "tags"]
+            }
+          }
+        },
+        {
+          "name": "Update Tag",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"color\": \"#0db7ed\",\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/tags/{{tag_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "tags", "{{tag_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Tag",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/tags/{{tag_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "tags", "{{tag_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Images (Media)",
+      "description": "Upload e gerenciamento de imagens (`blog_images`). Arquivos são salvos em `public/uploads/images/`.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List Images",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/images?page=1&per_page=20",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "images"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "per_page", "value": "20" },
+                { "key": "language", "value": "pt", "disabled": true },
+                { "key": "is_active", "value": "1", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Image",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/images/{{image_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "images", "{{image_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Upload Image",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "", "description": "Arquivo de imagem (até 10MB)" },
+                { "key": "title", "value": "Capa do Post", "type": "text" },
+                { "key": "alt_text", "value": "Descrição alternativa para acessibilidade", "type": "text" },
+                { "key": "description", "value": "Imagem destacada do artigo", "type": "text" },
+                { "key": "language", "value": "pt", "type": "text" },
+                { "key": "is_active", "value": "1", "type": "text" },
+                { "key": "sort_order", "value": "1", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/images",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "images"]
+            },
+            "description": "Faz upload multipart da imagem e extrai automaticamente `mime_type`, `file_size`, `width` e `height`."
+          }
+        },
+        {
+          "name": "Update Image Metadata",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Novo Título da Imagem\",\n  \"alt_text\": \"Texto alternativo atualizado\",\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/images/{{image_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "images", "{{image_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Image",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/images/{{image_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "images", "{{image_id}}"]
+            },
+            "description": "Remove o registro no banco e apaga o arquivo em disco."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Videos (Media)",
+      "description": "Upload e gerenciamento de vídeos (`blog_videos`). Arquivos são salvos em `public/uploads/videos/`.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List Videos",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/videos?page=1&per_page=20",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "videos"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "per_page", "value": "20" },
+                { "key": "language", "value": "pt", "disabled": true },
+                { "key": "is_active", "value": "1", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Video",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/videos/{{video_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "videos", "{{video_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Upload Video",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "", "description": "Vídeo mp4/webm/ogg/mov (até 100MB)" },
+                { "key": "thumbnail", "type": "file", "src": "", "description": "Thumbnail opcional (imagem até 5MB)", "disabled": true },
+                { "key": "title", "value": "Demo do Projeto", "type": "text" },
+                { "key": "description", "value": "Demonstração em vídeo", "type": "text" },
+                { "key": "duration", "value": "120", "type": "text", "description": "Duração em segundos" },
+                { "key": "language", "value": "pt", "type": "text" },
+                { "key": "is_active", "value": "1", "type": "text" },
+                { "key": "sort_order", "value": "1", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/videos",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "videos"]
+            }
+          }
+        },
+        {
+          "name": "Update Video Metadata",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Demo Atualizada\",\n  \"duration\": 145,\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/videos/{{video_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "videos", "{{video_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Video",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/videos/{{video_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "videos", "{{video_id}}"]
+            },
+            "description": "Remove o registro no banco e apaga o vídeo e thumbnail em disco."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Comments Moderation",
+      "description": "Moderação de comentários (`blog_comments`).",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List Comments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/comments?page=1&per_page=20",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "comments"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "per_page", "value": "20" },
+                { "key": "status", "value": "pending", "description": "pending, approved ou rejected", "disabled": true },
+                { "key": "blog_post_id", "value": "1", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Approve Comment",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/comments/{{comment_id}}/approve",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "comments", "{{comment_id}}", "approve"]
+            },
+            "description": "Aprova o comentário e registra `approved_at` e `approved_by`."
+          }
+        },
+        {
+          "name": "Reject Comment",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/comments/{{comment_id}}/reject",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "comments", "{{comment_id}}", "reject"]
+            },
+            "description": "Rejeita o comentário e limpa `approved_at` e `approved_by`."
+          }
+        },
+        {
+          "name": "Delete Comment",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/comments/{{comment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "comments", "{{comment_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Contact Messages",
+      "description": "Caixa de entrada e respostas de mensagens de contato (`messages`). Respostas enviam e-mail via SMTP (MailHog em `http://localhost:8025`).",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List Messages",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/messages?page=1&per_page=20",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "messages"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "per_page", "value": "20" },
+                { "key": "is_read", "value": "0", "disabled": true },
+                { "key": "is_replied", "value": "0", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Message (Marks as Read)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/messages/{{message_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "messages", "{{message_id}}"]
+            },
+            "description": "Retorna os detalhes da mensagem e marca automaticamente `is_read = 1`."
+          }
+        },
+        {
+          "name": "Reply to Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admin_reply\": \"Obrigado pela mensagem! Vamos conversar sim.\",\n  \"send_email\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/messages/{{message_id}}/reply",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "messages", "{{message_id}}", "reply"]
+            },
+            "description": "Salva `admin_reply`, marca `is_read = 1`, `is_replied = 1`, `replied_at` e envia o e-mail de resposta (se `send_email` for `true` ou omitido)."
+          }
+        },
+        {
+          "name": "Delete Message",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/messages/{{message_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "messages", "{{message_id}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

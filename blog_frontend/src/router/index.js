@@ -1,0 +1,56 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { isAuthenticated } from '../composables/auth';
+import HomeView from '../views/HomeView.vue';
+import BlogListView from '../views/BlogListView.vue';
+import BlogPostView from '../views/BlogPostView.vue';
+import AdminLoginView from '../views/admin/AdminLoginView.vue';
+import AdminLayout from '../views/admin/AdminLayout.vue';
+import AdminDashboardView from '../views/admin/AdminDashboardView.vue';
+import AdminPostsView from '../views/admin/AdminPostsView.vue';
+import AdminCategoriesView from '../views/admin/AdminCategoriesView.vue';
+import AdminTagsView from '../views/admin/AdminTagsView.vue';
+import AdminMediaView from '../views/admin/AdminMediaView.vue';
+import AdminCommentsView from '../views/admin/AdminCommentsView.vue';
+import AdminMessagesView from '../views/admin/AdminMessagesView.vue';
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/', name: 'home', component: HomeView },
+    { path: '/blog', name: 'blog', component: BlogListView },
+    { path: '/blog/:slug', name: 'post', component: BlogPostView },
+    { path: '/admin/login', name: 'admin-login', component: AdminLoginView },
+    {
+      path: '/admin',
+      component: AdminLayout,
+      meta: { requiresAuth: true },
+      children: [
+        { path: '', name: 'admin-dashboard', component: AdminDashboardView, meta: { title: 'Visão Geral' } },
+        { path: 'posts', name: 'admin-posts', component: AdminPostsView, meta: { title: 'Posts' } },
+        { path: 'categories', name: 'admin-categories', component: AdminCategoriesView, meta: { title: 'Categorias' } },
+        { path: 'tags', name: 'admin-tags', component: AdminTagsView, meta: { title: 'Tags' } },
+        { path: 'media', name: 'admin-media', component: AdminMediaView, meta: { title: 'Mídia' } },
+        { path: 'comments', name: 'admin-comments', component: AdminCommentsView, meta: { title: 'Comentários' } },
+        { path: 'messages', name: 'admin-messages', component: AdminMessagesView, meta: { title: 'Mensagens' } },
+      ],
+    },
+  ],
+  scrollBehavior(to) {
+    if (to.hash) {
+      return { el: to.hash, behavior: 'smooth' };
+    }
+    return { top: 0 };
+  },
+});
+
+router.beforeEach((to) => {
+  if (to.meta.requiresAuth && !isAuthenticated()) {
+    return { name: 'admin-login' };
+  }
+  if (to.name === 'admin-login' && isAuthenticated()) {
+    return { name: 'admin-dashboard' };
+  }
+  return true;
+});
+
+export default router;

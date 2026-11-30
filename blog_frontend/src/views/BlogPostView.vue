@@ -1,0 +1,133 @@
+<template>
+  <div class="article-shell">
+    <RouterLink to="/blog" class="back-link">
+      <i class="fas fa-arrow-left"></i> {{ t('back_to_blog') }}
+    </RouterLink>
+
+    <p v-if="loading" style="text-align: center; color: var(--text-muted); padding: 60px 0">
+      {{ t('loading') }}
+    </p>
+
+    <p v-else-if="!post" style="text-align: center; color: var(--text-muted); padding: 60px 0">
+      {{ t('no_posts_found') }}
+    </p>
+
+    <template v-else>
+      <article class="post-article">
+        <div class="post-meta">
+          <span v-if="post.category" class="post-badge">{{ post.category.name }}</span>
+          <span v-if="post.subcategory" class="tag-pill">{{ post.subcategory.name }}</span>
+          <span v-if="post.author"><i class="fas fa-user"></i> {{ post.author.name }}</span>
+          <span>{{ formatDate(post.published_at || post.created_at) }}</span>
+          <span><i class="far fa-eye"></i> {{ post.views_count }} {{ t('views') }}</span>
+        </div>
+
+        <h1>{{ post.title }}</h1>
+
+        <div v-if="post.tags && post.tags.length" class="post-tags">
+          <span v-for="tag in post.tags" :key="tag.id" class="tag-pill">
+            #{{ tag.name }}
+          </span>
+        </div>
+
+        <img
+          v-if="post.featured_image"
+          :src="post.featured_image"
+          :alt="post.title"
+          class="post-cover"
+        />
+
+        <div class="post-body" v-html="renderedContent"></div>
+      </article>
+
+      <section class="comments-card">
+        <h2>
+          <i class="far fa-comments"></i>
+          {{ t('comments') }} ({{ countComments(comments) }})
+        </h2>
+
+        <p v-if="!comments.length" style="color: var(--text-muted); margin-bottom: 16px">
+          {{ t('no_comments') }}
+        </p>
+
+        <div v-else>
+          <CommentItem
+            v-for="comment in comments"
+            :key="comment.id"
+            :comment="comment"
+            @reply="replyTo = $event"
+          />
+        </div>
+
+        <CommentForm
+          v-if="Number(post.allow_comments) === 1"
+          :post-slug="post.slug"
+          :reply-to="replyTo"
+          @cancel-reply="replyTo = null"
+          @submitted="handleCommentSubmitted"
+        />
+
+        <p v-else style="color: var(--text-muted); margin-top: 20px">
+          {{ t('comments_disabled') }}
+        </p>
+      </section>
+    </template>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import { api } from '../services/api';
+import { i18nState, t } from '../i18n/messages';
+import { renderMarkdown } from '../utils/markdown';
+import CommentItem from '../components/CommentItem.vue';
+import CommentForm from '../components/CommentForm.vue';
+
+const route = useRoute();
+const post = ref(null);
+const renderedContent = computed(() => renderMarkdown(post.value?.content || ''));
+const comments = ref([]);
+const loading = ref(true);
+const replyTo = ref(null);
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr.replace(' ', 'T') + 'Z');
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString(i18nState.locale, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+}
+
+function countComments(list) {
+  return list.reduce((acc, item) => acc + 1 + countComments(item.replies || []), 0);
+}
+
+async function loadPost(slug) {
+  loading.value = true;
+  replyTo.value = null;
+  try {
+    const res = await api.getPost(slug);
+    post.value = res.data;
+    comments.value = res.data?.comments || [];
+  } catch {
+    post.value = null;
+    comments.value = [];
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function handleCommentSubmitted(res) {
+  if (res.auto_approved && post.value) {
+    const updated = await api.getPostComments(post.value.slug);
+    comments.value = updated.data || [];
+  }
+}
+
+onMounted(() => loadPost(route.params.slug));
+watch(() => route.params.slug, (slug) => slug && loadPost(slug));
+</script>
