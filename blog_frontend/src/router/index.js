@@ -3,6 +3,7 @@ import { isAuthenticated } from '../composables/auth';
 import HomeView from '../views/HomeView.vue';
 import BlogListView from '../views/BlogListView.vue';
 import BlogPostView from '../views/BlogPostView.vue';
+import PrivacyPolicyView from '../views/PrivacyPolicyView.vue';
 import AdminLoginView from '../views/admin/AdminLoginView.vue';
 import AdminLayout from '../views/admin/AdminLayout.vue';
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue';
@@ -20,6 +21,7 @@ const router = createRouter({
     { path: '/', name: 'home', component: HomeView },
     { path: '/blog', name: 'blog', component: BlogListView },
     { path: '/blog/:slug', name: 'post', component: BlogPostView },
+    { path: '/privacy-policy', name: 'privacy-policy', component: PrivacyPolicyView },
     { path: '/admin/login', name: 'admin-login', component: AdminLoginView },
     {
       path: '/admin',
