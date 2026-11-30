@@ -38,10 +38,11 @@ jobs:
           cache: "npm"
           cache-dependency-path: blog_frontend/package-lock.json
 
-      - name: Build Vue frontend
+      - name: Test & build Vue frontend
         working-directory: blog_frontend
         run: |
           npm ci
+          npm test
           npm run build
 
       - name: Setup PHP 8.4
