@@ -101,6 +101,7 @@
 import { onMounted, reactive, ref, watch } from 'vue';
 import { api } from '../services/api';
 import { i18nState, t } from '../i18n/messages';
+import { updateSeoMeta } from '../utils/seo';
 
 const posts = ref([]);
 const categories = ref([]);
@@ -145,6 +146,12 @@ async function loadPosts(page = 1) {
 }
 
 async function loadForCurrentLocale() {
+  updateSeoMeta({
+    title: `${t('blog')} — José Rafael Camejo`,
+    description: t('passionate_about_technology'),
+    image: '/images/profile.jpg',
+    type: 'website',
+  });
   filters.category = '';
   filters.tag = '';
   await Promise.all([

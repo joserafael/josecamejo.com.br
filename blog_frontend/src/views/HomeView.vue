@@ -188,6 +188,7 @@
 import { onMounted, ref, watch } from 'vue';
 import { api } from '../services/api';
 import { i18nState, t } from '../i18n/messages';
+import { updateSeoMeta } from '../utils/seo';
 import ContactForm from '../components/ContactForm.vue';
 
 const skills = [
@@ -254,6 +255,21 @@ async function loadLatestPosts() {
   }
 }
 
-onMounted(loadLatestPosts);
-watch(() => i18nState.locale, loadLatestPosts);
+function syncSeo() {
+  updateSeoMeta({
+    title: `José Rafael Camejo — ${t('full_stack_developer')}`,
+    description: t('passionate_about_technology'),
+    image: '/images/profile.jpg',
+    type: 'website',
+  });
+}
+
+onMounted(() => {
+  syncSeo();
+  loadLatestPosts();
+});
+watch(() => i18nState.locale, () => {
+  syncSeo();
+  loadLatestPosts();
+});
 </script>

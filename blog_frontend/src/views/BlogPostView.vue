@@ -81,6 +81,7 @@ import { useRoute } from 'vue-router';
 import { api } from '../services/api';
 import { i18nState, t } from '../i18n/messages';
 import { renderMarkdown } from '../utils/markdown';
+import { updateSeoMeta } from '../utils/seo';
 import CommentItem from '../components/CommentItem.vue';
 import CommentForm from '../components/CommentForm.vue';
 
@@ -113,6 +114,14 @@ async function loadPost(slug) {
     const res = await api.getPost(slug);
     post.value = res.data;
     comments.value = res.data?.comments || [];
+    if (post.value) {
+      updateSeoMeta({
+        title: `${post.value.meta_title || post.value.title} — José Rafael Camejo`,
+        description: post.value.meta_description || post.value.excerpt || post.value.title,
+        image: post.value.featured_image || '/images/profile.jpg',
+        type: 'article',
+      });
+    }
   } catch {
     post.value = null;
     comments.value = [];

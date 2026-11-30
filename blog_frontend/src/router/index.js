@@ -57,4 +57,12 @@ router.beforeEach((to) => {
   return true;
 });
 
+router.afterEach((to) => {
+  if (!to.path.startsWith('/admin') && typeof window.gtag === 'function') {
+    window.gtag('config', 'G-XM7C02S2GB', {
+      page_path: to.fullPath,
+    });
+  }
+});
+
 export default router;
