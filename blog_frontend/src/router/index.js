@@ -12,6 +12,7 @@ import AdminTagsView from '../views/admin/AdminTagsView.vue';
 import AdminMediaView from '../views/admin/AdminMediaView.vue';
 import AdminCommentsView from '../views/admin/AdminCommentsView.vue';
 import AdminMessagesView from '../views/admin/AdminMessagesView.vue';
+import AdminAccountView from '../views/admin/AdminAccountView.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -32,6 +33,7 @@ const router = createRouter({
         { path: 'media', name: 'admin-media', component: AdminMediaView, meta: { title: 'Mídia' } },
         { path: 'comments', name: 'admin-comments', component: AdminCommentsView, meta: { title: 'Comentários' } },
         { path: 'messages', name: 'admin-messages', component: AdminMessagesView, meta: { title: 'Mensagens' } },
+        { path: 'account', name: 'admin-account', component: AdminAccountView, meta: { title: 'Minha Conta' } },
       ],
     },
   ],

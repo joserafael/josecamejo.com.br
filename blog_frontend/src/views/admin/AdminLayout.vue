@@ -66,6 +66,13 @@
               <span>Mensagens</span>
             </span>
           </RouterLink>
+
+          <RouterLink to="/admin/account" class="admin-nav-link">
+            <span class="admin-nav-link-left">
+              <i class="fas fa-user-shield"></i>
+              <span>Minha Conta</span>
+            </span>
+          </RouterLink>
         </nav>
       </div>
 

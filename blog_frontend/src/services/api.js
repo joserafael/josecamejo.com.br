@@ -79,6 +79,12 @@ export const api = {
   me() {
     return request('/auth/me', { auth: true });
   },
+  updateProfile(payload) {
+    return request('/auth/profile', { method: 'PUT', body: JSON.stringify(payload), auth: true });
+  },
+  updatePassword(payload) {
+    return request('/auth/password', { method: 'PUT', body: JSON.stringify(payload), auth: true });
+  },
   logout() {
     return request('/auth/logout', { method: 'POST', auth: true });
   },

@@ -13,6 +13,10 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
     $routes->post('auth/login', 'AuthController::login');
     $routes->group('auth', ['filter' => 'auth'], static function (RouteCollection $routes) {
         $routes->get('me', 'AuthController::me');
+        $routes->put('profile', 'AuthController::updateProfile');
+        $routes->patch('profile', 'AuthController::updateProfile');
+        $routes->put('password', 'AuthController::updatePassword');
+        $routes->patch('password', 'AuthController::updatePassword');
         $routes->post('logout', 'AuthController::logout');
         $routes->post('logout-all', 'AuthController::logoutAll');
     });
