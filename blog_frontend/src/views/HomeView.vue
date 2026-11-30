@@ -185,7 +185,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { api } from '../services/api';
 import { i18nState, t } from '../i18n/messages';
 import ContactForm from '../components/ContactForm.vue';
@@ -245,12 +245,15 @@ function formatDate(dateStr) {
   });
 }
 
-onMounted(async () => {
+async function loadLatestPosts() {
   try {
-    const res = await api.getPosts({ per_page: 3 });
+    const res = await api.getPosts({ per_page: 3, language: i18nState.locale });
     latestPosts.value = res.data || [];
   } catch {
     latestPosts.value = [];
   }
-});
+}
+
+onMounted(loadLatestPosts);
+watch(() => i18nState.locale, loadLatestPosts);
 </script>

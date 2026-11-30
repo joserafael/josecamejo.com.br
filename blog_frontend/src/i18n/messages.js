@@ -336,9 +336,40 @@ export const translations = {
   },
 };
 
+const SUPPORTED_LOCALES = ['en', 'es', 'pt'];
+
+function detectBrowserLocale() {
+  if (typeof navigator === 'undefined') return 'en';
+
+  const candidates = Array.isArray(navigator.languages) && navigator.languages.length
+    ? navigator.languages
+    : [navigator.language || ''];
+
+  for (const raw of candidates) {
+    const base = String(raw).toLowerCase().split(/[-_]/)[0];
+    if (SUPPORTED_LOCALES.includes(base)) {
+      return base;
+    }
+  }
+
+  return 'en';
+}
+
+function getInitialLocale() {
+  const saved = localStorage.getItem('blog_locale');
+  if (saved && SUPPORTED_LOCALES.includes(saved)) {
+    return saved;
+  }
+  return detectBrowserLocale();
+}
+
 export const i18nState = reactive({
-  locale: localStorage.getItem('blog_locale') || 'pt',
+  locale: getInitialLocale(),
 });
+
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = i18nState.locale;
+}
 
 export function setLocale(lang) {
   if (translations[lang]) {
@@ -349,5 +380,5 @@ export function setLocale(lang) {
 }
 
 export function t(key) {
-  return translations[i18nState.locale]?.[key] ?? translations.pt[key] ?? key;
+  return translations[i18nState.locale]?.[key] ?? translations.en[key] ?? key;
 }

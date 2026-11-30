@@ -98,7 +98,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { onMounted, reactive, ref, watch } from 'vue';
 import { api } from '../services/api';
 import { i18nState, t } from '../i18n/messages';
 
@@ -132,6 +132,7 @@ async function loadPosts(page = 1) {
     const res = await api.getPosts({
       page,
       per_page: 9,
+      language: i18nState.locale,
       search: filters.search,
       category: filters.category,
       tag: filters.tag,
@@ -143,11 +144,16 @@ async function loadPosts(page = 1) {
   }
 }
 
-onMounted(async () => {
+async function loadForCurrentLocale() {
+  filters.category = '';
+  filters.tag = '';
   await Promise.all([
     loadPosts(1),
-    api.getCategories().then((r) => (categories.value = r.data || [])).catch(() => {}),
-    api.getTags().then((r) => (tags.value = r.data || [])).catch(() => {}),
+    api.getCategories(i18nState.locale).then((r) => (categories.value = r.data || [])).catch(() => {}),
+    api.getTags(i18nState.locale).then((r) => (tags.value = r.data || [])).catch(() => {}),
   ]);
-});
+}
+
+onMounted(loadForCurrentLocale);
+watch(() => i18nState.locale, loadForCurrentLocale);
 </script>
