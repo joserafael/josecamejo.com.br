@@ -1,0 +1,50 @@
+# Imagem de produção para a API do Blog (CodeIgniter 4 + PHP 8.6-FPM)
+FROM php:8.6-fpm-alpine
+
+WORKDIR /var/www/html/blog_api
+
+# Utilitários de runtime
+RUN apk add --no-cache \
+    mysql-client \
+    git \
+    unzip
+
+# Instalador oficial otimizado de extensiones PHP (opcache já vem integrado no PHP 8.5+)
+COPY --from=mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
+
+RUN install-php-extensions \
+    mysqli \
+    pdo_mysql \
+    zip \
+    intl \
+    gd \
+    mbstring \
+    exif \
+    pcntl \
+    bcmath \
+    redis-6.4.0RC1
+
+# Configuração PHP para uploads de mídia (imagens/vídeos) e preservação de env no PHP-FPM
+RUN printf 'upload_max_filesize = 100M\npost_max_size = 105M\nmemory_limit = 256M\n' > /usr/local/etc/php/conf.d/uploads.ini \
+    && printf '[www]\nclear_env = no\n' > /usr/local/etc/php-fpm.d/zz-env.conf \
+    && php-fpm -t
+
+# Composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# Instalar dependências de produção primeiro (aproveita cache do Docker)
+COPY blog_api/composer.json blog_api/composer.lock ./
+RUN composer install --no-dev --optimize-autoloader --no-interaction --no-scripts --prefer-dist --ignore-platform-req=php \
+    && composer clear-cache
+
+# Copiar código fonte da API (sem .env local)
+COPY blog_api/ ./
+RUN rm -f .env \
+    && mkdir -p writable/cache writable/logs writable/session writable/uploads writable/debugbar public/uploads/images public/uploads/videos/thumbnails \
+    && chown -R www-data:www-data writable public/uploads \
+    && chmod -R 775 writable public/uploads
+
+EXPOSE 9000
+
+# Ajustar permissões de volumes persistentes, rodar migrations e iniciar PHP-FPM
+CMD ["sh", "-c", "mkdir -p writable/cache writable/logs writable/session writable/uploads writable/debugbar public/uploads/images public/uploads/videos/thumbnails && chown -R www-data:www-data writable public/uploads && chmod -R 775 writable public/uploads && php spark migrate --all && exec php-fpm"]
