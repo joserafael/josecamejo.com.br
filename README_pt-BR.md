@@ -1,125 +1,125 @@
-# Ambiente de Desenvolvimento Docker para CodeIgniter 4
+# José Rafael Camejo — Blog Pessoal & Portfólio
 
-Este repositório fornece uma configuração Docker completa para desenvolver aplicações CodeIgniter 4. O ambiente inclui PHP, Nginx, MySQL, Redis, MailHog e Redis Commander.
+🌐 **Idiomas:** [English](./README.md) | **Português (Brasil)** | [Español](./README_es.md)
+
+Portfólio pessoal, blog multilíngue (`PT`, `EN`, `ES`) e painel administrativo completo construídos com **API REST em CodeIgniter 4** e frontend em **Vue 3 + Vite**, orquestrados com **Docker Compose**.
+
+---
 
 ## Funcionalidades
 
-*   **PHP 8.6-FPM**
-*   **Nginx** como servidor web.
-*   **MySQL 8.0** como banco de dados.
-*   **Redis** para cache ou sessões.
-*   **MailHog** para capturar e visualizar e-mails enviados pela aplicação.
-*   **Redis Commander** para visualizar e gerenciar dados no Redis.
-*   **Script de Configuração (`setup.sh`)** para criar um novo projeto CodeIgniter 4 e configurar automaticamente os arquivos Docker.
+### Backend (`blog_api/` — CodeIgniter 4 + PHP 8 + MySQL 8 + Redis)
+- **API RESTful (`/api/v1`)** para posts, categorias, subcategorias, tags, mídia (imagens e vídeos), comentários aninhados e mensagens de contato.
+- **Autenticação por Bearer Token (estilo Sanctum)** usando a tabela `personal_access_tokens`, com controle de administrador (`is_admin`) e gestão de perfil/senha (`PUT /auth/profile`, `PUT /auth/password`).
+- **Desafio Matemático Assinado (`GET /api/v1/captcha`)**: soma validada com HMAC-SHA256 exigida nos formulários de contato e de comentários.
+- **Moderação Inteligente de Comentários**:
+  - O 1º e o 2º comentário de um mesmo e-mail entram como `pending` até serem aprovados pelo administrador.
+  - Após **2 comentários aprovados**, os próximos comentários do mesmo e-mail são publicados automaticamente (`status: approved`).
+- **Proteção contra Spam no Contato (30 minutos)**: bloqueia envios repetidos pelo mesmo IP (via Redis/cache) ou mesmo e-mail por **30 minutos** (`HTTP 429 Too Many Requests`).
+- **Respostas por E-mail**: respostas enviadas pelo painel administrativo são disparadas via SMTP (capturadas localmente no MailHog).
+- **Coleção Postman**: documentação pronta para importação em `blog_api/docs/blog_api.postman_collection.json`.
 
-## Pré-requisitos
+### Frontend (`blog_frontend/` — Vue 3 + Vite + Vue Router)
+- **Design Editorial Minimalista** (`Plus Jakarta Sans` + `JetBrains Mono`) com **Dark / Light Mode** salvo em `localStorage`.
+- **Interface Multilíngue**: troca instantânea entre `PT / EN / ES`.
+- **Landing Page**: Hero, Sobre Mim (com card `profile.json`), Stack & Habilidades, seção de **IA, Agent Skills & MCP**, Últimos Artigos do Blog e Formulário de Contato com contagem regressiva ao vivo de 30 minutos.
+- **Blog**: busca, filtros por categoria e tag, paginação, renderização segura de Markdown (`marked` + `DOMPurify`) e comentários aninhados com resposta.
+- **Dashboard Administrativo (`/admin`)**:
+  - Visão Geral com KPIs e aprovação rápida de comentários
+  - CRUD de Posts com **Editor Markdown** integrado (barra de formatação + modos Escrever / Dividido / Prévia)
+  - Gestão de Categorias, Subcategorias e Tags (com seletor de cor hex)
+  - Biblioteca de Mídia (upload multipart de imagens e vídeos com cópia rápida de URL)
+  - Moderação de Comentários (`aprovar`, `rejeitar`, `excluir`)
+  - Caixa de Mensagens de Contato com envio de resposta por e-mail
+  - **Minha Conta (`/admin/account`)** para alterar nome, e-mail e senha
 
-Antes de começar, certifique-se de ter os seguintes softwares instalados em sua máquina:
-
-*   Docker
-*   Docker Compose
-*   Composer (necessário para executar o script `setup.sh`)
-
-## Como Usar
-
-### 1. Clonar o Repositório (Opcional)
-
-Se você ainda não tem este setup localmente:
-```bash
-git clone https://github.com/joserafael/codeigniter4-docker.git
-# ou clone em uma pasta específica
-git clone https://github.com/joserafael/codeigniter4-docker.git novo_nome_do_projeto
-
-cd codeigniter4-docker # ou cd novo_nome_do_projeto
-```
-
-### 2. Configurar um Novo Projeto CodeIgniter
-
-Este repositório inclui um script `setup.sh` para facilitar a criação de um novo projeto CodeIgniter 4 e a configuração dos arquivos Docker.
-
-Execute o script e siga as instruções:
-```bash
-chmod +x setup.sh
-./setup.sh
-```
-O script irá:
-1.  Solicitar um nome para o seu novo projeto CodeIgniter (ex: `meu_app_ci`).
-2.  Criar uma nova pasta com o nome fornecido e instalar o CodeIgniter 4 nela usando `composer create-project`.
-3.  Atualizar automaticamente os arquivos `docker-compose.yml` e `docker/nginx/default.conf` para usar o nome do projeto que você forneceu.
-
-**Nota:** O script assume que os arquivos `docker-compose.yml` e `docker/nginx/default.conf` inicialmente usam `codeigniter_project` como placeholder para o nome do diretório do projeto.
-
-### 3. Configurar o Arquivo `.env` do CodeIgniter
-
-Após o script `setup.sh` criar seu projeto (ex: na pasta `meu_app_ci`), navegue até essa pasta:
-```bash
-cd nome_do_seu_projeto # Ex: cd meu_app_ci
-```
-Copie o arquivo `env` para `.env` e configure as variáveis de ambiente da sua aplicação, especialmente as de banco de dados se forem diferentes dos padrões definidos no `docker-compose.yml`.
-```bash
-cp env .env
-```
-As configurações de banco de dados, Redis e e-mail no `docker-compose.yml` (seção `environment` do serviço `app`) são passadas para o CodeIgniter e geralmente sobrescrevem os valores do `.env`.
-
-### 4. Iniciar o Ambiente Docker
-
-Volte para a raiz do repositório do Docker (onde está o `docker-compose.yml`) e execute:
-```bash
-docker-compose up -d --build
-```
-Este comando irá construir as imagens (na primeira vez ou se o `Dockerfile.php` mudar) e iniciar todos os serviços em segundo plano.
-
-### 5. Acessar os Serviços
-
-*   **Sua Aplicação CodeIgniter**: `http://localhost:8080` (ou a porta configurada em `NGINX_HOST_PORT` no `docker-compose.yml`).
-*   **MailHog (Interface Web para E-mails)**: `http://localhost:8025`
-*   **Redis Commander**: `http://localhost:8081`
-*   **MySQL**:
-    *   Host (para clientes externos como DBeaver, TablePlus): `127.0.0.1`
-    *   Porta: `33061` (ou a porta configurada em `MYSQL_HOST_PORT`)
-    *   Usuário: `user` (ou o valor de `MYSQL_USER`)
-    *   Senha: `password` (o valor de `MYSQL_PASSWORD`)
-    *   Banco de Dados: `ci4_db` (o valor de `MYSQL_DATABASE`)
-*   **Redis**:
-    *   Host (para clientes externos): `127.0.0.1`
-    *   Porta: `63791` (ou a porta configurada em `REDIS_HOST_PORT`)
-
-### 6. Executar Comandos Composer e Spark
-
-Para executar comandos Composer (como `install`, `update`, `require`) ou comandos `php spark` do CodeIgniter, você deve fazê-lo dentro do contêiner `app`:
-
-```bash
-# Exemplo para instalar dependências do Composer
-docker-compose exec app composer install
-
-# Exemplo para executar migrações do CodeIgniter
-docker-compose exec app php spark migrate
-
-# Exemplo para instalar um novo pacote
-docker-compose exec app composer require vendor/pacote
-```
-O diretório de trabalho padrão dentro do contêiner `app` já é a raiz do seu projeto CodeIgniter.
-
-### 7. Parar o Ambiente Docker
-
-Para parar todos os contêineres:
-```bash
-docker-compose down
-```
-Se você quiser remover os volumes (e perder os dados do MySQL e Redis):
-```bash
-docker-compose down -v
-```
+---
 
 ## Estrutura do Projeto
 
-*   `Dockerfile.php`: Define a imagem Docker para a aplicação PHP/CodeIgniter.
-*   `docker-compose.yml`: Orquestra todos os serviços Docker.
-*   `docker/`: Contém configurações específicas dos serviços Docker (ex: Nginx).
-*   `setup.sh`: Script para inicializar um novo projeto CodeIgniter.
-*   `.gitignore`: Arquivo para ignorar arquivos e pastas do controle de versão.
-*   `NOME_DO_SEU_PROJETO/`: Pasta criada pelo `setup.sh` contendo sua aplicação CodeIgniter.
+```text
+.
+├── blog_api/                 # API REST em CodeIgniter 4
+│   ├── app/
+│   │   ├── Controllers/Api/  # Controllers públicos, Auth e Admin
+│   │   ├── Database/         # Migrations e BlogSeeder
+│   │   ├── Filters/          # TokenAuthFilter e AdminFilter
+│   │   ├── Libraries/        # TokenAuth e MathChallenge
+│   │   └── Models/           # Models do domínio
+│   └── docs/                 # Coleção Postman v2.1
+├── blog_frontend/            # SPA Vue 3 + Vite (Site Público + Admin)
+├── docker/                   # Configuração do Nginx
+├── Dockerfile.php            # Imagem PHP-FPM
+└── docker-compose.yml        # Orquestração completa dos containers
+```
 
-## Contribuindo
+---
 
-Sinta-se à vontade para abrir issues ou pull requests para melhorias.
+## Pré-requisitos
+
+- [Docker](https://www.docker.com/) e Docker Compose
+
+---
+
+## Início Rápido (Docker)
+
+1. **Suba todos os serviços:**
+   ```bash
+   docker compose up -d
+   ```
+
+2. **Execute as migrations e o seeder inicial:**
+   ```bash
+   docker compose exec app php spark migrate --all
+   docker compose exec app php spark db:seed BlogSeeder
+   ```
+
+3. **Acesse os serviços:**
+
+| Serviço | URL / Endereço | Observações |
+| :--- | :--- | :--- |
+| **Frontend (Vue + Vite)** | `http://localhost:5173` | Hot-reload ativo; proxy de `/api` e `/uploads` para o Nginx |
+| **Painel Admin** | `http://localhost:5173/admin` | Login com usuário administrador |
+| **API (Nginx + PHP-FPM)** | `http://localhost:8080/api/v1` | URL base da API REST |
+| **MailHog (E-mails)** | `http://localhost:8025` | Captura os e-mails de resposta enviados pelo painel |
+| **Redis Commander** | `http://localhost:8081` | Interface web para inspecionar o Redis |
+| **MySQL 8.0** | `127.0.0.1:33061` | Banco: `ci4_db`, Usuário: `user`, Senha: `password` |
+
+### Credenciais padrão do Seed
+- **E-mail:** `admin@blog.local`
+- **Senha:** `password`
+
+> **Atenção em produção:** troque imediatamente o e-mail e a senha em `/admin/account` após rodar o seed (ou edite `blog_api/app/Database/Seeds/BlogSeeder.php` antes de executar).
+
+---
+
+## Documentação da API (Postman)
+
+Importe `blog_api/docs/blog_api.postman_collection.json` no Postman:
+- A variável `{{base_url}}` já aponta para `http://localhost:8080/api/v1`.
+- Ao executar **Auth > Login**, o Bearer token é salvo automaticamente em `{{token}}` para todas as rotas de **Admin**.
+
+---
+
+## Comandos Úteis
+
+```bash
+# Ver logs do frontend (Vite)
+docker compose logs -f frontend
+
+# Gerar build de produção do frontend
+docker compose exec frontend npm run build
+
+# Rodar ou reverter migrations
+docker compose exec app php spark migrate
+docker compose exec app php spark migrate:rollback
+
+# Limpar cache do CodeIgniter
+docker compose exec app php spark cache:clear
+```
+
+---
+
+## Licença
+
+Licença MIT — veja [LICENSE](./LICENSE).
