@@ -47,6 +47,8 @@
               v-if="post.featured_image"
               :src="post.featured_image"
               :alt="post.title"
+              loading="lazy"
+              decoding="async"
               class="post-card-image"
             />
             <div class="post-card-body">
@@ -101,7 +103,7 @@
 import { onMounted, reactive, ref, watch } from 'vue';
 import { api } from '../services/api';
 import { i18nState, t } from '../i18n/messages';
-import { updateSeoMeta } from '../utils/seo';
+import { buildBlogListJsonLd, updateSeoMeta } from '../utils/seo';
 
 const posts = ref([]);
 const categories = ref([]);
@@ -146,11 +148,15 @@ async function loadPosts(page = 1) {
 }
 
 async function loadForCurrentLocale() {
+  const title = `${t('blog')} — José Rafael Camejo`;
+  const description = t('passionate_about_technology');
   updateSeoMeta({
-    title: `${t('blog')} — José Rafael Camejo`,
-    description: t('passionate_about_technology'),
+    title,
+    description,
     image: '/images/profile.jpg',
     type: 'website',
+    locale: i18nState.locale,
+    jsonLd: buildBlogListJsonLd({ title, description, locale: i18nState.locale }),
   });
   filters.category = '';
   filters.tag = '';

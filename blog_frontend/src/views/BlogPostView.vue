@@ -34,6 +34,7 @@
           v-if="post.featured_image"
           :src="post.featured_image"
           :alt="post.title"
+          decoding="async"
           class="post-cover"
         />
 
@@ -81,7 +82,7 @@ import { useRoute } from 'vue-router';
 import { api } from '../services/api';
 import { i18nState, t } from '../i18n/messages';
 import { renderMarkdown } from '../utils/markdown';
-import { updateSeoMeta } from '../utils/seo';
+import { buildBlogPostJsonLd, updateSeoMeta } from '../utils/seo';
 import CommentItem from '../components/CommentItem.vue';
 import CommentForm from '../components/CommentForm.vue';
 
@@ -120,11 +121,31 @@ async function loadPost(slug) {
         description: post.value.meta_description || post.value.excerpt || post.value.title,
         image: post.value.featured_image || '/images/profile.jpg',
         type: 'article',
+        locale: post.value.language || i18nState.locale,
+        publishedTime: post.value.published_at || post.value.created_at,
+        modifiedTime: post.value.updated_at || post.value.published_at || post.value.created_at,
+        author: post.value.author?.name || 'José Rafael Camejo',
+        section: post.value.category?.name || '',
+        tags: Array.isArray(post.value.tags) ? post.value.tags.map((item) => item.name) : [],
+        jsonLd: buildBlogPostJsonLd(post.value),
+      });
+    } else {
+      updateSeoMeta({
+        title: '404 — José Rafael Camejo',
+        description: t('no_posts_found'),
+        robots: 'noindex, nofollow',
+        locale: i18nState.locale,
       });
     }
   } catch {
     post.value = null;
     comments.value = [];
+    updateSeoMeta({
+      title: '404 — José Rafael Camejo',
+      description: t('no_posts_found'),
+      robots: 'noindex, nofollow',
+      locale: i18nState.locale,
+    });
   } finally {
     loading.value = false;
   }

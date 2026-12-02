@@ -5,6 +5,8 @@ use CodeIgniter\Router\RouteCollection;
 /** @var RouteCollection $routes */
 $routes->get('/', 'Home::index');
 $routes->get('seo/blog/(:segment)', 'SeoController::post/$1');
+$routes->get('sitemap.xml', 'SeoController::sitemap');
+$routes->get('rss.xml', 'SeoController::rss');
 
 $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function (RouteCollection $routes) {
     // CORS preflight

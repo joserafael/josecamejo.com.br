@@ -66,8 +66,9 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { t } from '../i18n/messages';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { i18nState, t } from '../i18n/messages';
+import { updateSeoMeta } from '../utils/seo';
 
 const consent = ref(localStorage.getItem('blog_cookie_consent') || '');
 
@@ -86,6 +87,19 @@ function onConsentChange(e) {
   consent.value = e.detail || localStorage.getItem('blog_cookie_consent') || '';
 }
 
-onMounted(() => window.addEventListener('cookie-consent-changed', onConsentChange));
+function syncSeo() {
+  updateSeoMeta({
+    title: `${t('privacy_policy')} — José Rafael Camejo`,
+    description: t('pp_intro_text'),
+    type: 'website',
+    locale: i18nState.locale,
+  });
+}
+
+onMounted(() => {
+  syncSeo();
+  window.addEventListener('cookie-consent-changed', onConsentChange);
+});
+watch(() => i18nState.locale, syncSeo);
 onUnmounted(() => window.removeEventListener('cookie-consent-changed', onConsentChange));
 </script>

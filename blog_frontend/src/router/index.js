@@ -5,6 +5,8 @@ import HomeView from '../views/HomeView.vue';
 import BlogListView from '../views/BlogListView.vue';
 import BlogPostView from '../views/BlogPostView.vue';
 import PrivacyPolicyView from '../views/PrivacyPolicyView.vue';
+import NotFoundView from '../views/NotFoundView.vue';
+import { updateSeoMeta } from '../utils/seo';
 import AdminLoginView from '../views/admin/AdminLoginView.vue';
 import AdminLayout from '../views/admin/AdminLayout.vue';
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue';
@@ -41,6 +43,7 @@ const router = createRouter({
         { path: 'account', name: 'admin-account', component: AdminAccountView, meta: { title: 'Minha Conta' } },
       ],
     },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
   ],
   scrollBehavior(to) {
     if (to.hash) {
@@ -63,6 +66,15 @@ router.beforeEach((to) => {
 let initialReferrerSent = false;
 
 router.afterEach((to) => {
+  if (to.path.startsWith('/admin')) {
+    const pageTitle = to.meta?.title ? `${to.meta.title} — Admin` : 'Admin — José Rafael Camejo';
+    updateSeoMeta({
+      title: pageTitle,
+      robots: 'noindex, nofollow',
+    });
+    return;
+  }
+
   if (!to.path.startsWith('/admin')) {
     if (typeof window.gtag === 'function') {
       window.gtag('config', 'G-XM7C02S2GB', {

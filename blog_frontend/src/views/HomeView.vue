@@ -188,7 +188,7 @@
 import { onMounted, ref, watch } from 'vue';
 import { api } from '../services/api';
 import { i18nState, t } from '../i18n/messages';
-import { updateSeoMeta } from '../utils/seo';
+import { buildWebsiteJsonLd, updateSeoMeta } from '../utils/seo';
 import ContactForm from '../components/ContactForm.vue';
 
 const skills = [
@@ -256,11 +256,14 @@ async function loadLatestPosts() {
 }
 
 function syncSeo() {
+  const description = t('passionate_about_technology');
   updateSeoMeta({
     title: `José Rafael Camejo — ${t('full_stack_developer')}`,
-    description: t('passionate_about_technology'),
+    description,
     image: '/images/profile.jpg',
     type: 'website',
+    locale: i18nState.locale,
+    jsonLd: buildWebsiteJsonLd({ description, locale: i18nState.locale }),
   });
 }
 
