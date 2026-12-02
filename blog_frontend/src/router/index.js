@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { isAuthenticated } from '../composables/auth';
+import { api } from '../services/api';
 import HomeView from '../views/HomeView.vue';
 import BlogListView from '../views/BlogListView.vue';
 import BlogPostView from '../views/BlogPostView.vue';
@@ -7,6 +8,7 @@ import PrivacyPolicyView from '../views/PrivacyPolicyView.vue';
 import AdminLoginView from '../views/admin/AdminLoginView.vue';
 import AdminLayout from '../views/admin/AdminLayout.vue';
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue';
+import AdminAnalyticsView from '../views/admin/AdminAnalyticsView.vue';
 import AdminPostsView from '../views/admin/AdminPostsView.vue';
 import AdminCategoriesView from '../views/admin/AdminCategoriesView.vue';
 import AdminTagsView from '../views/admin/AdminTagsView.vue';
@@ -29,6 +31,7 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         { path: '', name: 'admin-dashboard', component: AdminDashboardView, meta: { title: 'Visão Geral' } },
+        { path: 'analytics', name: 'admin-analytics', component: AdminAnalyticsView, meta: { title: 'Estatísticas' } },
         { path: 'posts', name: 'admin-posts', component: AdminPostsView, meta: { title: 'Posts' } },
         { path: 'categories', name: 'admin-categories', component: AdminCategoriesView, meta: { title: 'Categorias' } },
         { path: 'tags', name: 'admin-tags', component: AdminTagsView, meta: { title: 'Tags' } },
@@ -57,10 +60,27 @@ router.beforeEach((to) => {
   return true;
 });
 
+let initialReferrerSent = false;
+
 router.afterEach((to) => {
-  if (!to.path.startsWith('/admin') && typeof window.gtag === 'function') {
-    window.gtag('config', 'G-XM7C02S2GB', {
-      page_path: to.fullPath,
+  if (!to.path.startsWith('/admin')) {
+    if (typeof window.gtag === 'function') {
+      window.gtag('config', 'G-XM7C02S2GB', {
+        page_path: to.fullPath,
+      });
+    }
+
+    const referrer = !initialReferrerSent && typeof document !== 'undefined' ? document.referrer : '';
+    initialReferrerSent = true;
+
+    const utmSource = typeof to.query?.utm_source === 'string' ? to.query.utm_source : '';
+    const postSlug = to.name === 'post' && typeof to.params?.slug === 'string' ? to.params.slug : '';
+
+    api.trackVisit({
+      path: to.path,
+      post_slug: postSlug || undefined,
+      referrer: referrer || undefined,
+      utm_source: utmSource || undefined,
     });
   }
 });

@@ -36,6 +36,9 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
 
     $routes->post('messages', 'MessageController::store');
 
+    // Public Visit Tracking
+    $routes->post('analytics/visit', 'AnalyticsController::track');
+
     // Admin Endpoints (Bearer token + is_admin = 1)
     $routes->group('admin', [
         'namespace' => 'App\Controllers\Api\Admin',
@@ -100,5 +103,8 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
         $routes->get('messages/(:num)', 'MessageController::show/$1');
         $routes->post('messages/(:num)/reply', 'MessageController::reply/$1');
         $routes->delete('messages/(:num)', 'MessageController::delete/$1');
+
+        // Analytics / Statistics
+        $routes->get('analytics', 'AnalyticsController::index');
     });
 });

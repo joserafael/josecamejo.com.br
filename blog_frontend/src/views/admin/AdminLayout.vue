@@ -25,6 +25,13 @@
             </span>
           </RouterLink>
 
+          <RouterLink to="/admin/analytics" class="admin-nav-link">
+            <span class="admin-nav-link-left">
+              <i class="fas fa-chart-bar"></i>
+              <span>Estatísticas</span>
+            </span>
+          </RouterLink>
+
           <RouterLink to="/admin/posts" class="admin-nav-link">
             <span class="admin-nav-link-left">
               <i class="fas fa-file-alt"></i>

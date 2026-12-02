@@ -45,6 +45,8 @@
       </div>
     </div>
 
+    <AnalyticsPanel title="Estatísticas de Visitas" />
+
     <div class="admin-panel">
       <div class="admin-panel-header">
         <h2>Últimos Posts</h2>
@@ -126,6 +128,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue';
 import { api } from '../../services/api';
+import AnalyticsPanel from '../../components/admin/AnalyticsPanel.vue';
 
 const stats = reactive({
   posts: 0,

@@ -71,6 +71,12 @@ export const api = {
   getTags(language) {
     return request(`/tags${buildQuery({ language })}`);
   },
+  trackVisit(payload) {
+    return request('/analytics/visit', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }).catch(() => null);
+  },
 
   // Auth
   login(payload) {
@@ -192,5 +198,10 @@ export const api = {
   },
   adminDeleteMessage(id) {
     return request(`/admin/messages/${id}`, { method: 'DELETE', auth: true });
+  },
+
+  // Admin: Analytics
+  adminGetAnalytics(params = {}) {
+    return request(`/admin/analytics${buildQuery(params)}`, { auth: true });
   },
 };

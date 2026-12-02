@@ -1,0 +1,71 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { mount, flushPromises } from '@vue/test-utils';
+import AnalyticsPanel from '../src/components/admin/AnalyticsPanel.vue';
+import { api } from '../src/services/api';
+
+vi.mock('../src/services/api', () => ({
+  api: {
+    adminGetAnalytics: vi.fn(),
+  },
+}));
+
+const mockResponse = {
+  data: {
+    range: { mode: 'days', from: '2026-11-26', to: '2026-12-02', group_by: 'day' },
+    summary: {
+      total_visits: 15,
+      unique_visitors: 10,
+      top_country: 'Brazil',
+      top_source: 'Google',
+    },
+    timeline: [
+      { label: '2026-12-01', visits: 5, unique_visitors: 4 },
+      { label: '2026-12-02', visits: 10, unique_visitors: 6 },
+    ],
+    countries: [{ name: 'Brazil', code: 'BR', visits: 12, percentage: 80 }],
+    cities: [{ name: 'São Paulo', country: 'Brazil', visits: 9, percentage: 60 }],
+    browsers: [{ name: 'Chrome', visits: 11, percentage: 73.3 }],
+    operating_systems: [{ name: 'macOS', visits: 8, percentage: 53.3 }],
+    sources: [{ name: 'Google', visits: 10, percentage: 66.7 }],
+    top_pages: [{ path: '/blog/welcome', title: 'Welcome', visits: 10 }],
+  },
+};
+
+describe('AnalyticsPanel', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.adminGetAnalytics.mockResolvedValue(mockResponse);
+  });
+
+  it('renders country, city, browser, os, and source breakdowns', async () => {
+    const wrapper = mount(AnalyticsPanel, {
+      props: { title: 'Estatísticas de Visitas', showTopPages: true },
+    });
+    await flushPromises();
+
+    expect(api.adminGetAnalytics).toHaveBeenCalledWith({ mode: 'days', days: 30 });
+    expect(wrapper.text()).toContain('Brazil');
+    expect(wrapper.text()).toContain('São Paulo');
+    expect(wrapper.text()).toContain('Chrome');
+    expect(wrapper.text()).toContain('macOS');
+    expect(wrapper.text()).toContain('Google');
+    expect(wrapper.text()).toContain('Welcome');
+  });
+
+  it('switches between days and month filters', async () => {
+    const wrapper = mount(AnalyticsPanel);
+    await flushPromises();
+
+    const day7Btn = wrapper.findAll('button').find((b) => b.text() === '7d');
+    await day7Btn.trigger('click');
+    await flushPromises();
+    expect(api.adminGetAnalytics).toHaveBeenLastCalledWith({ mode: 'days', days: 7 });
+
+    const monthTab = wrapper.findAll('button').find((b) => b.text() === 'Por Mês');
+    await monthTab.trigger('click');
+    await flushPromises();
+    expect(api.adminGetAnalytics).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mode: 'month' })
+    );
+  });
+});
