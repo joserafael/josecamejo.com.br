@@ -130,12 +130,39 @@ class SeoController extends BaseController
             ->setBody($xml);
     }
 
-    public function rss(): ResponseInterface
+    public function rss(?string $lang = null): ResponseInterface
     {
+        $rssLangMeta = [
+            'pt' => [
+                'code'        => 'pt-BR',
+                'title'       => self::SITE_NAME . ' — Blog (Português)',
+                'description' => 'Desenvolvedor Full Stack apaixonado por PHP, Ruby, Python, Vue.js, IA, Agent Skills e arquitetura web escalável.',
+            ],
+            'en' => [
+                'code'        => 'en-US',
+                'title'       => self::SITE_NAME . ' — Blog (English)',
+                'description' => self::SITE_DESC,
+            ],
+            'es' => [
+                'code'        => 'es-ES',
+                'title'       => self::SITE_NAME . ' — Blog (Español)',
+                'description' => 'Desarrollador Full Stack apasionado por PHP, Ruby, Python, Vue.js, IA, Agent Skills y arquitectura web escalable.',
+            ],
+        ];
+
+        $lang = $lang !== null ? strtolower(trim($lang)) : strtolower(trim((string) $this->request->getGet('lang')));
+        if ($lang !== '' && ! isset($rssLangMeta[$lang])) {
+            return $this->response->setStatusCode(404)->setBody('Not Found');
+        }
+
         $baseUrl   = $this->resolveBaseUrl();
         $postModel = new BlogPostModel();
-        $posts     = $postModel
-            ->where('status', 'published')
+        $query     = $postModel->where('status', 'published');
+        if ($lang !== '') {
+            $query->where('language', $lang);
+        }
+
+        $posts = $query
             ->orderBy('published_at', 'DESC')
             ->orderBy('id', 'DESC')
             ->findAll(30);
@@ -151,14 +178,19 @@ class SeoController extends BaseController
             }
         }
 
+        $channelTitle = $lang !== '' ? $rssLangMeta[$lang]['title'] : self::SITE_NAME . ' — Blog';
+        $channelDesc  = $lang !== '' ? $rssLangMeta[$lang]['description'] : self::SITE_DESC;
+        $selfUrl      = $lang !== '' ? "{$baseUrl}/rss/{$lang}.xml" : "{$baseUrl}/rss.xml";
+
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
             . '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">' . "\n"
             . "  <channel>\n"
-            . '    <title>' . $this->xmlEscape(self::SITE_NAME . ' — Blog') . "</title>\n"
+            . '    <title>' . $this->xmlEscape($channelTitle) . "</title>\n"
             . '    <link>' . $this->xmlEscape($baseUrl . '/blog') . "</link>\n"
-            . '    <description>' . $this->xmlEscape(self::SITE_DESC) . "</description>\n"
+            . '    <description>' . $this->xmlEscape($channelDesc) . "</description>\n"
+            . ($lang !== '' ? '    <language>' . $this->xmlEscape($rssLangMeta[$lang]['code']) . "</language>\n" : '')
             . '    <lastBuildDate>' . $this->xmlEscape(date('r', $lastBuildTs)) . "</lastBuildDate>\n"
-            . '    <atom:link href="' . $this->xmlEscape($baseUrl . '/rss.xml') . '" rel="self" type="application/rss+xml" />' . "\n";
+            . '    <atom:link href="' . $this->xmlEscape($selfUrl) . '" rel="self" type="application/rss+xml" />' . "\n";
 
         foreach ($posts as $post) {
             $postUrl = $baseUrl . '/blog/' . rawurlencode((string) $post['slug']);

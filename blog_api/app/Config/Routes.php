@@ -7,6 +7,7 @@ $routes->get('/', 'Home::index');
 $routes->get('seo/blog/(:segment)', 'SeoController::post/$1');
 $routes->get('sitemap.xml', 'SeoController::sitemap');
 $routes->get('rss.xml', 'SeoController::rss');
+$routes->get('rss/(pt|en|es)\.xml', 'SeoController::rss/$1');
 
 $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function (RouteCollection $routes) {
     // CORS preflight

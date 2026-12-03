@@ -67,4 +67,49 @@ final class SeoMetaTagsTest extends CIUnitTestCase
         $this->assertStringContainsString('<title>Welcome to My Personal Blog</title>', $body);
         $this->assertStringContainsString('/blog/welcome-to-my-blog</link>', $body);
     }
+
+    public function testRssXmlFiltersByLanguage(): void
+    {
+        $postModel = new \App\Models\BlogPostModel();
+        $enPost    = $postModel->where('slug', 'welcome-to-my-blog')->first();
+
+        $postModel->insert([
+            'title'            => 'Bem-vindo ao Blog',
+            'slug'             => 'bem-vindo-ao-blog',
+            'excerpt'          => 'Primeiro post em português.',
+            'content'          => 'Conteúdo em português.',
+            'language'         => 'pt',
+            'status'           => 'published',
+            'published_at'     => date('Y-m-d H:i:s'),
+            'blog_category_id' => $enPost['blog_category_id'],
+            'user_id'          => $enPost['user_id'],
+        ]);
+
+        $resEn = $this->get('/rss/en.xml');
+        $resEn->assertStatus(200);
+        $bodyEn = (string) $resEn->response()->getBody();
+        $this->assertStringContainsString('<language>en-US</language>', $bodyEn);
+        $this->assertStringContainsString('/rss/en.xml', $bodyEn);
+        $this->assertStringContainsString('<title>Welcome to My Personal Blog</title>', $bodyEn);
+        $this->assertStringNotContainsString('Bem-vindo ao Blog', $bodyEn);
+
+        $resPt = $this->get('/rss/pt.xml');
+        $resPt->assertStatus(200);
+        $bodyPt = (string) $resPt->response()->getBody();
+        $this->assertStringContainsString('<language>pt-BR</language>', $bodyPt);
+        $this->assertStringContainsString('/rss/pt.xml', $bodyPt);
+        $this->assertStringContainsString('<title>Bem-vindo ao Blog</title>', $bodyPt);
+        $this->assertStringNotContainsString('Welcome to My Personal Blog', $bodyPt);
+
+        $resEs = $this->get('/rss/es.xml');
+        $resEs->assertStatus(200);
+        $bodyEs = (string) $resEs->response()->getBody();
+        $this->assertStringContainsString('<language>es-ES</language>', $bodyEs);
+        $this->assertStringContainsString('/rss/es.xml', $bodyEs);
+        $this->assertStringNotContainsString('Welcome to My Personal Blog', $bodyEs);
+        $this->assertStringNotContainsString('Bem-vindo ao Blog', $bodyEs);
+
+        $resInvalid = $this->get('/rss.xml?lang=fr');
+        $resInvalid->assertStatus(404);
+    }
 }

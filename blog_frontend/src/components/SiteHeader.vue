@@ -29,6 +29,18 @@
           </button>
         </div>
 
+        <a
+          :href="rssUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="theme-toggle"
+          :title="`RSS (${i18nState.locale.toUpperCase()})`"
+          :aria-label="`RSS Feed (${i18nState.locale.toUpperCase()})`"
+          style="text-decoration: none"
+        >
+          <i class="fas fa-rss"></i>
+        </a>
+
         <button
           type="button"
           class="theme-toggle"
@@ -52,9 +64,13 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { i18nState, setLocale, t } from '../i18n/messages';
 import { themeState, toggleTheme } from '../composables/theme';
 
 const menuOpen = ref(false);
+const rssUrl = computed(() => {
+  const lang = ['pt', 'en', 'es'].includes(i18nState.locale) ? i18nState.locale : 'en';
+  return `/rss/${lang}.xml`;
+});
 </script>
