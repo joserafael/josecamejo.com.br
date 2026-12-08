@@ -9,9 +9,11 @@ class GeoIpResolver
     /**
      * Resolve country, country_code, and city from CDN/proxy headers or IP lookup.
      *
+     * @param callable(string): array{country: string, country_code: ?string, city: string}|null $externalLookup
+     *
      * @return array{country: string, country_code: ?string, city: string, ip: string}
      */
-    public static function resolve(IncomingRequest $request): array
+    public static function resolve(IncomingRequest $request, ?callable $externalLookup = null): array
     {
         $ip = self::extractClientIp($request);
 
@@ -33,15 +35,28 @@ class GeoIpResolver
             'X-GeoIP-City',
         ]);
 
-        if ($headerCountry !== null || ($headerCountryCode !== null && strtoupper($headerCountryCode) !== 'XX' && strtoupper($headerCountryCode) !== 'T1')) {
+        $hasHeaderCountry = $headerCountry !== null
+            || ($headerCountryCode !== null && strtoupper($headerCountryCode) !== 'XX' && strtoupper($headerCountryCode) !== 'T1');
+        $cityFromHeader = $headerCity !== null ? trim(rawurldecode($headerCity)) : '';
+
+        if ($hasHeaderCountry) {
             $code    = $headerCountryCode ? strtoupper(mb_substr($headerCountryCode, 0, 10)) : null;
             $country = $headerCountry ?: self::countryNameFromCode($code);
-            $city    = $headerCity ? rawurldecode($headerCity) : 'Unknown';
+            $city    = $cityFromHeader !== '' ? $cityFromHeader : 'Unknown';
+
+            // When proxy provides country (e.g. Cloudflare CF-IPCountry) without city header,
+            // fall back to cached/external IP lookup to resolve the city.
+            if ($city === 'Unknown' && $ip !== '' && self::isPublicIp($ip)) {
+                $lookup = self::resolveByIp($ip, $externalLookup);
+                if ($lookup['city'] !== 'Unknown') {
+                    $city = $lookup['city'];
+                }
+            }
 
             return [
                 'country'      => mb_substr($country, 0, 100),
                 'country_code' => $code,
-                'city'         => mb_substr($city !== '' ? $city : 'Unknown', 0, 120),
+                'city'         => mb_substr($city, 0, 120),
                 'ip'           => $ip,
             ];
         }
@@ -56,34 +71,55 @@ class GeoIpResolver
             ];
         }
 
-        // 3. Skip external lookup in testing environment
-        if (ENVIRONMENT === 'testing') {
+        // 3. Cached or external IP geolocation lookup
+        $lookup = self::resolveByIp($ip, $externalLookup);
+
+        return [
+            'country'      => $lookup['country'],
+            'country_code' => $lookup['country_code'],
+            'city'         => $lookup['city'],
+            'ip'           => $ip,
+        ];
+    }
+
+    /**
+     * Resolve geolocation for a public IP using 24h cache and external lookup.
+     *
+     * @param callable(string): array{country: string, country_code: ?string, city: string}|null $externalLookup
+     *
+     * @return array{country: string, country_code: ?string, city: string}
+     */
+    private static function resolveByIp(string $ip, ?callable $externalLookup = null): array
+    {
+        if ($externalLookup === null && ENVIRONMENT === 'testing') {
             return [
                 'country'      => 'Unknown',
                 'country_code' => null,
                 'city'         => 'Unknown',
-                'ip'           => $ip,
             ];
         }
 
-        // 4. Cached IP geolocation lookup (24h TTL)
         $cacheKey = 'geoip_' . md5($ip);
-        try {
-            $cache  = cache();
-            $cached = $cache->get($cacheKey);
-            if (is_array($cached) && isset($cached['country'])) {
-                return [
-                    'country'      => $cached['country'],
-                    'country_code' => $cached['country_code'] ?? null,
-                    'city'         => $cached['city'] ?? 'Unknown',
-                    'ip'           => $ip,
-                ];
+        $cache    = null;
+        if ($externalLookup === null) {
+            try {
+                $cache  = cache();
+                $cached = $cache->get($cacheKey);
+                if (is_array($cached) && isset($cached['country'])) {
+                    return [
+                        'country'      => $cached['country'],
+                        'country_code' => $cached['country_code'] ?? null,
+                        'city'         => $cached['city'] ?? 'Unknown',
+                    ];
+                }
+            } catch (\Throwable) {
+                $cache = null;
             }
-        } catch (\Throwable) {
-            $cache = null;
         }
 
-        $lookup = self::lookupExternal($ip);
+        $lookup = $externalLookup !== null
+            ? $externalLookup($ip)
+            : self::lookupExternal($ip);
 
         if ($cache !== null && $lookup['country'] !== 'Unknown') {
             try {
@@ -93,12 +129,7 @@ class GeoIpResolver
             }
         }
 
-        return [
-            'country'      => $lookup['country'],
-            'country_code' => $lookup['country_code'],
-            'city'         => $lookup['city'],
-            'ip'           => $ip,
-        ];
+        return $lookup;
     }
 
     public static function extractClientIp(IncomingRequest $request): string
@@ -175,21 +206,34 @@ class GeoIpResolver
             ],
         ]);
 
-        $raw = @file_get_contents('http://ip-api.com/json/' . rawurlencode($ip) . '?fields=status,country,countryCode,city', false, $context);
-        if (! is_string($raw) || $raw === '') {
-            return $default;
+        $encodedIp = rawurlencode($ip);
+
+        // Primary provider: ip-api.com
+        $raw  = @file_get_contents('http://ip-api.com/json/' . $encodedIp . '?fields=status,country,countryCode,city', false, $context);
+        $json = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+        if (is_array($json) && ($json['status'] ?? '') === 'success') {
+            $result = [
+                'country'      => mb_substr((string) (($json['country'] ?? '') ?: 'Unknown'), 0, 100),
+                'country_code' => ! empty($json['countryCode']) ? strtoupper(mb_substr((string) $json['countryCode'], 0, 10)) : null,
+                'city'         => mb_substr((string) (($json['city'] ?? '') ?: 'Unknown'), 0, 120),
+            ];
+            if ($result['city'] !== 'Unknown') {
+                return $result;
+            }
         }
 
-        $json = json_decode($raw, true);
-        if (! is_array($json) || ($json['status'] ?? '') !== 'success') {
-            return $default;
+        // Fallback provider: ipwho.is (HTTPS, no API key required)
+        $fallbackRaw  = @file_get_contents('https://ipwho.is/' . $encodedIp, false, $context);
+        $fallbackJson = is_string($fallbackRaw) && $fallbackRaw !== '' ? json_decode($fallbackRaw, true) : null;
+        if (is_array($fallbackJson) && ($fallbackJson['success'] ?? false) === true) {
+            return [
+                'country'      => mb_substr((string) (($fallbackJson['country'] ?? '') ?: ($result['country'] ?? 'Unknown')), 0, 100),
+                'country_code' => ! empty($fallbackJson['country_code']) ? strtoupper(mb_substr((string) $fallbackJson['country_code'], 0, 10)) : ($result['country_code'] ?? null),
+                'city'         => mb_substr((string) (($fallbackJson['city'] ?? '') ?: 'Unknown'), 0, 120),
+            ];
         }
 
-        return [
-            'country'      => mb_substr((string) ($json['country'] ?: 'Unknown'), 0, 100),
-            'country_code' => ! empty($json['countryCode']) ? strtoupper(mb_substr((string) $json['countryCode'], 0, 10)) : null,
-            'city'         => mb_substr((string) ($json['city'] ?: 'Unknown'), 0, 120),
-        ];
+        return $result ?? $default;
     }
 
     private static function countryNameFromCode(?string $code): string
