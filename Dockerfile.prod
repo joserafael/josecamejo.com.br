@@ -9,7 +9,7 @@ RUN apk add --no-cache \
 
 COPY --from=mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
 
-RUN install-php-extensions \
+RUN IPE_PROCESSOR_COUNT=1 install-php-extensions \
     mysqli \
     pdo_mysql \
     zip \
