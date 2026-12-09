@@ -129,6 +129,14 @@
 
         <div class="posts-grid">
           <article v-for="post in latestPosts" :key="post.id" class="post-card">
+            <img
+              v-if="post.featured_image"
+              :src="post.featured_image"
+              :alt="post.title"
+              loading="lazy"
+              decoding="async"
+              class="post-card-image"
+            />
             <div class="post-card-body">
               <div class="post-meta">
                 <span v-if="post.category" class="post-badge">{{ post.category.name }}</span>
@@ -137,7 +145,11 @@
               <h3>
                 <RouterLink :to="`/blog/${post.slug}`">{{ post.title }}</RouterLink>
               </h3>
-              <p v-if="post.excerpt" class="post-excerpt">{{ post.excerpt }}</p>
+              <div
+                v-if="post.excerpt"
+                class="post-excerpt"
+                v-html="renderMarkdown(post.excerpt)"
+              ></div>
               <RouterLink :to="`/blog/${post.slug}`" class="read-more-link">
                 {{ t('read_more') }} <i class="fas fa-arrow-right"></i>
               </RouterLink>
@@ -189,6 +201,7 @@ import { onMounted, ref, watch } from 'vue';
 import { api } from '../services/api';
 import { i18nState, t } from '../i18n/messages';
 import { buildWebsiteJsonLd, updateSeoMeta } from '../utils/seo';
+import { renderMarkdown } from '../utils/markdown';
 import ContactForm from '../components/ContactForm.vue';
 
 const skills = [

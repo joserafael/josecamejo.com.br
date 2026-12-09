@@ -62,7 +62,11 @@
                 <RouterLink :to="`/blog/${post.slug}`">{{ post.title }}</RouterLink>
               </h3>
 
-              <p v-if="post.excerpt" class="post-excerpt">{{ post.excerpt }}</p>
+              <div
+                v-if="post.excerpt"
+                class="post-excerpt"
+                v-html="renderMarkdown(post.excerpt)"
+              ></div>
 
               <div v-if="post.tags && post.tags.length" class="post-tags">
                 <span v-for="tag in post.tags" :key="tag.id" class="tag-pill">
@@ -104,6 +108,7 @@ import { onMounted, reactive, ref, watch } from 'vue';
 import { api } from '../services/api';
 import { i18nState, t } from '../i18n/messages';
 import { buildBlogListJsonLd, updateSeoMeta } from '../utils/seo';
+import { renderMarkdown } from '../utils/markdown';
 
 const posts = ref([]);
 const categories = ref([]);

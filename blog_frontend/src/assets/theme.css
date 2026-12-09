@@ -622,6 +622,28 @@ a {
   flex: 1;
 }
 
+.post-excerpt p + p {
+  margin-top: 8px;
+}
+
+.post-excerpt strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.post-excerpt a {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.post-excerpt code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--bg-subtle);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
 .post-tags {
   display: flex;
   flex-wrap: wrap;
