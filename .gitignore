@@ -60,6 +60,10 @@ writable/session/*
 writable/uploads/*
 !writable/uploads/index.html
 
+blog_api/public/uploads/*
+!blog_api/public/uploads/.gitkeep
+!blog_api/public/uploads/index.html
+
 writable/debugbar/*
 !writable/debugbar/.gitkeep
 

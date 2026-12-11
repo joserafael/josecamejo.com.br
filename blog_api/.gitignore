@@ -60,6 +60,10 @@ Vagrantfile
 /writable/uploads/*
 !/writable/uploads/index.html
 
+/public/uploads/*
+!/public/uploads/.gitkeep
+!/public/uploads/index.html
+
 /writable/debugbar/*
 !/writable/debugbar/index.html
 
