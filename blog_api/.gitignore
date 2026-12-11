@@ -128,3 +128,10 @@ _modules/*
 
 /results/
 /phpunit.xml
+
+# Certificates & Private Keys
+*.pfx
+*.p12
+*.pem
+*.key
+*.crt

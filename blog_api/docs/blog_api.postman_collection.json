@@ -17,7 +17,9 @@
     { "key": "image_id", "value": "1", "type": "string" },
     { "key": "video_id", "value": "1", "type": "string" },
     { "key": "comment_id", "value": "1", "type": "string" },
-    { "key": "message_id", "value": "1", "type": "string" }
+    { "key": "message_id", "value": "1", "type": "string" },
+    { "key": "nfse_id", "value": "1", "type": "string" },
+    { "key": "nfse_ctribnac", "value": "010701", "type": "string" }
   ],
   "item": [
     {
@@ -951,6 +953,117 @@
               "host": ["{{base_url}}"],
               "path": ["admin", "messages", "{{message_id}}"]
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - NFS-e (Indaiatuba/SP)",
+      "description": "Módulo privado de emissão de NFS-e no padrão nacional (Indaiatuba/SP — IBGE 3520509). Todas as rotas exigem Bearer Token + is_admin = 1.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List NFS-e Emissions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/nfse?page=1&per_page=20",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "nfse"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "per_page", "value": "20" },
+                { "key": "status", "value": "autorizada", "disabled": true },
+                { "key": "ambiente", "value": "homologacao", "disabled": true }
+              ]
+            },
+            "description": "Lista emissões paginadas com filtros opcionais de `status` (`reservada`, `enviada`, `autorizada`, `rejeitada`, `cancelada`, `erro_transporte`) e `ambiente` (`homologacao`, `producao`)."
+          }
+        },
+        {
+          "name": "Get NFS-e Emission",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/nfse/{{nfse_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "nfse", "{{nfse_id}}"]
+            },
+            "description": "Retorna detalhes da emissão, incluindo `dps_xml`, `nfse_xml` e `ultimo_retorno_json`."
+          }
+        },
+        {
+          "name": "Emit New DPS (NFS-e)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tomador_documento\": \"12345678901\",\n  \"tomador_nome\": \"Cliente Exemplo Ltda\",\n  \"tomador_email\": \"cliente@example.com\",\n  \"servico_codigo_trib_nac\": \"010701\",\n  \"servico_descricao\": \"Consultoria e desenvolvimento de software sob demanda\",\n  \"valor_servico\": 1500.00,\n  \"d_compet\": \"2026-12-11\",\n  \"tp_ret_issqn\": \"1\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/nfse",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "nfse"]
+            },
+            "description": "Reserva `(ambiente, serie, numero_dps)` no MySQL, gera e assina `<infDPS>` (XMLDSig RSA-SHA256 + EXC_C14N) e transmite `dpsXmlGZipB64` para a Sefin Nacional via mTLS."
+          }
+        },
+        {
+          "name": "Resend DPS (Idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/nfse/{{nfse_id}}/reenviar",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "nfse", "{{nfse_id}}", "reenviar"]
+            },
+            "description": "Reenvia a mesma DPS (`dps_id` e `numero_dps` preservados) sem queimar numeração em caso de `erro_transporte`, `reservada` ou `enviada`."
+          }
+        },
+        {
+          "name": "Cancel NFS-e (Event e101101)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"c_motivo\": 2,\n  \"x_motivo\": \"Serviço não prestado conforme acordo comercial entre as partes.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/nfse/{{nfse_id}}/cancelar",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "nfse", "{{nfse_id}}", "cancelar"]
+            },
+            "description": "Registra evento de cancelamento `e101101` em `/nfse/{chaveAcesso}/eventos`. `c_motivo`: `1` (Erro na emissão), `2` (Serviço não prestado), `9` (Outros). `x_motivo`: 15 a 255 caracteres."
+          }
+        },
+        {
+          "name": "Query Indaiatuba Municipal Parameters",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/nfse/parametros/{{nfse_ctribnac}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "nfse", "parametros", "{{nfse_ctribnac}}"],
+              "query": [
+                { "key": "competencia", "value": "2026-12-01", "disabled": true }
+              ]
+            },
+            "description": "Consulta parametrização municipal de Indaiatuba/SP (`3520509`) no ADN para o `cTribNac` informado."
           }
         }
       ]

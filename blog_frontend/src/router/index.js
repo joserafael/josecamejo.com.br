@@ -18,6 +18,7 @@ import AdminMediaView from '../views/admin/AdminMediaView.vue';
 import AdminCommentsView from '../views/admin/AdminCommentsView.vue';
 import AdminMessagesView from '../views/admin/AdminMessagesView.vue';
 import AdminAccountView from '../views/admin/AdminAccountView.vue';
+import AdminNfseView from '../views/admin/AdminNfseView.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -40,6 +41,7 @@ const router = createRouter({
         { path: 'media', name: 'admin-media', component: AdminMediaView, meta: { title: 'Mídia' } },
         { path: 'comments', name: 'admin-comments', component: AdminCommentsView, meta: { title: 'Comentários' } },
         { path: 'messages', name: 'admin-messages', component: AdminMessagesView, meta: { title: 'Mensagens' } },
+        { path: 'nfse', name: 'admin-nfse', component: AdminNfseView, meta: { title: 'NFS-e (Indaiatuba)' } },
         { path: 'account', name: 'admin-account', component: AdminAccountView, meta: { title: 'Minha Conta' } },
       ],
     },

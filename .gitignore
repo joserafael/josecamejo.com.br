@@ -97,3 +97,14 @@ blog_frontend/dist/
 
 # Visual Studio Code
 .vscode/
+
+#-------------------------
+# Certificates & Private Keys (NFS-e mTLS / XMLDSig)
+#-------------------------
+*.pfx
+*.p12
+*.pem
+*.key
+*.crt
+docker/certs/*
+!docker/certs/.gitkeep

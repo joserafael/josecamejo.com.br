@@ -109,5 +109,13 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
 
         // Analytics / Statistics
         $routes->get('analytics', 'AnalyticsController::index');
+
+        // NFS-e Nacional (Indaiatuba/SP - IBGE 3520509)
+        $routes->get('nfse', 'NfseController::index');
+        $routes->post('nfse', 'NfseController::create');
+        $routes->get('nfse/parametros/(:segment)', 'NfseController::parametros/$1');
+        $routes->get('nfse/(:num)', 'NfseController::show/$1');
+        $routes->post('nfse/(:num)/reenviar', 'NfseController::reenviar/$1');
+        $routes->post('nfse/(:num)/cancelar', 'NfseController::cancelar/$1');
     });
 });
