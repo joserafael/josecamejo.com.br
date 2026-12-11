@@ -68,4 +68,30 @@ describe('AnalyticsPanel', () => {
       expect.objectContaining({ mode: 'month' })
     );
   });
+
+  it('filters by today (Hoje) and renders hourly timeline', async () => {
+    api.adminGetAnalytics.mockResolvedValueOnce(mockResponse).mockResolvedValueOnce({
+      data: {
+        ...mockResponse.data,
+        range: { mode: 'days', from: '2026-12-10', to: '2026-12-10', group_by: 'hour' },
+        timeline: [
+          { label: '09:00', visits: 3, unique_visitors: 2 },
+          { label: '10:00', visits: 7, unique_visitors: 5 },
+        ],
+      },
+    });
+
+    const wrapper = mount(AnalyticsPanel);
+    await flushPromises();
+
+    const todayBtn = wrapper.findAll('button').find((b) => b.text() === 'Hoje');
+    expect(todayBtn).toBeTruthy();
+    await todayBtn.trigger('click');
+    await flushPromises();
+
+    expect(api.adminGetAnalytics).toHaveBeenLastCalledWith({ mode: 'days', days: 1 });
+    expect(wrapper.text()).toContain('Visitas por Hora');
+    expect(wrapper.text()).toContain('09h');
+    expect(wrapper.text()).toContain('10h');
+  });
 });

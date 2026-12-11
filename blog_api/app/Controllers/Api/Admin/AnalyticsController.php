@@ -31,7 +31,11 @@ class AnalyticsController extends BaseApiController
         $uniqueVisitors = (int) ($summaryRow['unique_visitors'] ?? 0);
 
         // Timeline (DB-agnostic SUBSTR works identically on MySQL & SQLite)
-        $substrLen = $range['group_by'] === 'month' ? 7 : 10;
+        $substrLen = match ($range['group_by']) {
+            'month' => 7,
+            'hour'  => 13,
+            default => 10,
+        };
         $rawSeries = $db->table('site_visits')
             ->select("SUBSTR(created_at, 1, {$substrLen}) AS bucket, COUNT(*) AS visits, COUNT(DISTINCT ip_hash) AS unique_visitors", false)
             ->where('created_at >=', $fromSql)
@@ -188,11 +192,14 @@ class AnalyticsController extends BaseApiController
             $fromDate = DateTimeImmutable::createFromFormat('Y-m-d', $fromParam);
             $toDate   = DateTimeImmutable::createFromFormat('Y-m-d', $toParam);
             if ($fromDate && $toDate && $fromDate <= $toDate) {
+                $fromStr = $fromDate->format('Y-m-d');
+                $toStr   = $toDate->format('Y-m-d');
+
                 return [
                     'mode'     => 'days',
-                    'from'     => $fromDate->format('Y-m-d'),
-                    'to'       => $toDate->format('Y-m-d'),
-                    'group_by' => 'day',
+                    'from'     => $fromStr,
+                    'to'       => $toStr,
+                    'group_by' => $fromStr === $toStr ? 'hour' : 'day',
                 ];
             }
         }
@@ -201,12 +208,14 @@ class AnalyticsController extends BaseApiController
         $days = max(1, min(365, $days));
 
         $fromDate = $today->modify('-' . ($days - 1) . ' days');
+        $fromStr  = $fromDate->format('Y-m-d');
+        $toStr    = $today->format('Y-m-d');
 
         return [
             'mode'     => 'days',
-            'from'     => $fromDate->format('Y-m-d'),
-            'to'       => $today->format('Y-m-d'),
-            'group_by' => 'day',
+            'from'     => $fromStr,
+            'to'       => $toStr,
+            'group_by' => $fromStr === $toStr ? 'hour' : 'day',
         ];
     }
 
@@ -239,6 +248,20 @@ class AnalyticsController extends BaseApiController
                     'unique_visitors' => $indexed[$key]['unique_visitors'] ?? 0,
                 ];
                 $cursor = $cursor->modify('+1 month');
+            }
+
+            return $result;
+        }
+
+        if ($groupBy === 'hour') {
+            for ($hour = 0; $hour < 24; $hour++) {
+                $hourStr  = sprintf('%02d', $hour);
+                $key      = "{$from} {$hourStr}";
+                $result[] = [
+                    'label'           => "{$hourStr}:00",
+                    'visits'          => $indexed[$key]['visits'] ?? 0,
+                    'unique_visitors' => $indexed[$key]['unique_visitors'] ?? 0,
+                ];
             }
 
             return $result;

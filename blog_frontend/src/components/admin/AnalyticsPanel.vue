@@ -46,7 +46,7 @@
               :class="{ active: !useCustomRange && selectedDays === preset }"
               @click="selectDaysPreset(preset)"
             >
-              {{ preset }}d
+              {{ preset === 1 ? 'Hoje' : `${preset}d` }}
             </button>
             <div class="analytics-date-inputs">
               <input
@@ -125,9 +125,7 @@
           <!-- Timeline Bar Chart -->
           <div class="analytics-chart-card">
             <div class="analytics-chart-head">
-              <h3>
-                {{ analytics.range.group_by === 'month' ? 'Visitas por Mês' : 'Visitas por Dia' }}
-              </h3>
+              <h3>{{ chartTitle }}</h3>
               <span v-if="loading" class="analytics-loading">Atualizando...</span>
             </div>
 
@@ -337,7 +335,7 @@ const props = defineProps({
   },
 });
 
-const dayPresets = [7, 14, 30, 90];
+const dayPresets = [1, 7, 14, 30, 90];
 const now = new Date();
 const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
@@ -364,6 +362,12 @@ const analytics = reactive({
   top_pages: [],
 });
 
+const chartTitle = computed(() => {
+  if (analytics.range.group_by === 'month') return 'Visitas por Mês';
+  if (analytics.range.group_by === 'hour') return 'Visitas por Hora';
+  return 'Visitas por Dia';
+});
+
 const maxVisits = computed(() => {
   const max = Math.max(...analytics.timeline.map((p) => p.visits), 0);
   return max > 0 ? max : 1;
@@ -377,6 +381,9 @@ function barHeight(visits) {
 
 function shortLabel(label) {
   if (!label) return '';
+  if (analytics.range.group_by === 'hour') {
+    return `${label.slice(0, 2)}h`;
+  }
   if (analytics.range.group_by === 'month') {
     const [year, month] = label.split('-');
     return `${month}/${year.slice(2)}`;

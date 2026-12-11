@@ -170,5 +170,21 @@ final class AnalyticsApiTest extends CIUnitTestCase
         $this->assertSame(3, $monthsData['summary']['total_visits']);
         $this->assertSame(2, $monthsData['summary']['unique_visitors']);
         $this->assertSame('Brazil', $monthsData['summary']['top_country']);
+
+        // Filter by today (days=1 -> grouped by hour, 24 buckets)
+        $todayRes = $this->withHeaders(['Authorization' => "Bearer {$token}"])
+            ->get('/api/v1/admin/analytics?mode=days&days=1');
+        $todayRes->assertStatus(200);
+        $todayData = json_decode($todayRes->getJSON(), true)['data'];
+
+        $this->assertSame('days', $todayData['range']['mode']);
+        $this->assertSame($today, $todayData['range']['from']);
+        $this->assertSame($today, $todayData['range']['to']);
+        $this->assertSame('hour', $todayData['range']['group_by']);
+        $this->assertCount(24, $todayData['timeline']);
+        $this->assertSame('00:00', $todayData['timeline'][0]['label']);
+        $this->assertSame(1, $todayData['timeline'][10]['visits']);
+        $this->assertSame(1, $todayData['timeline'][12]['visits']);
+        $this->assertSame(2, $todayData['summary']['total_visits']);
     }
 }
