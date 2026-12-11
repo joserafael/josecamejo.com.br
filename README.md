@@ -17,6 +17,11 @@ Full-stack personal portfolio, multilingual blog (`PT`, `EN`, `ES`), and admin d
   - Once an email has **2 approved comments**, future comments are automatically published (`status: approved`).
 - **Contact Form Anti-Spam Cooldown**: enforces a **30-minute** wait per IP (Redis/cache) and per email (`HTTP 429 Too Many Requests`).
 - **Email Replies**: replying to contact messages from the admin panel sends emails via SMTP (captured locally by MailHog).
+- **Private National NFS-e Module (Indaiatuba/SP — IBGE `3520509`)**:
+  - Atomic sequence reservation `(ambiente, serie, numero_dps)` in MySQL (`nfse_emissoes`) before signing/transmission, ensuring idempotent retries without burning DPS numbers on timeouts or HTTP 5xx.
+  - Compact `<DPS>` XML generation (`DOMDocument`, `http://www.sped.fazenda.gov.br/nfse`, 45-char `Id`, `-03:00` timezone) and XMLDSig signing (`enveloped` + `EXC_C14N` + `RSA-SHA256` via `robrichards/xmlseclibs`).
+  - mTLS cURL client (`SefinClient`) for Sefin Nacional (`POST /nfse`, `POST /nfse/{chaveAcesso}/eventos` for `e101101` cancellation) and ADN municipal parameter queries (`3520509`).
+  - Saved **Clients / Recipients CRUD** (`nfse_clientes`, `/api/v1/admin/nfse/clientes`) linked optionally to emissions, plus `NfseDanfseRendererInterface` hook for future PDF generation.
 - **Postman Collection**: ready-to-import documentation at `blog_api/docs/blog_api.postman_collection.json`.
 
 ### Frontend (`blog_frontend/` — Vue 3 + Vite + Vue Router)
@@ -31,6 +36,7 @@ Full-stack personal portfolio, multilingual blog (`PT`, `EN`, `ES`), and admin d
   - Media Library (multipart upload for images and videos with copy-URL action)
   - Comment Moderation (`approve`, `reject`, `delete`)
   - Contact Messages Inbox with email replies
+  - **NFS-e Indaiatuba (`/admin/nfse`)**: DPS issuance form with saved-client autocomplete search, **Clients (Recipients) CRUD**, Indaiatuba (`3520509`) parameter lookup, idempotent resend, cancellation confirmation modal (`e101101`), and signed XML / Sefin JSON inspector
   - Account Management (`/admin/account`) to update name, email, and password
 
 ---
@@ -44,11 +50,11 @@ Full-stack personal portfolio, multilingual blog (`PT`, `EN`, `ES`), and admin d
 │   │   ├── Controllers/Api/  # Public, Auth & Admin API controllers
 │   │   ├── Database/         # Migrations & BlogSeeder
 │   │   ├── Filters/          # TokenAuthFilter & AdminFilter
-│   │   ├── Libraries/        # TokenAuth & MathChallenge
-│   │   └── Models/           # Domain models
+│   │   ├── Libraries/        # TokenAuth, MathChallenge & Nfse/ (DpsBuilder, XmlSigner, SefinClient, NfseService)
+│   │   └── Models/           # Domain models (Blog, Users, NfseEmissaoModel, NfseClienteModel)
 │   └── docs/                 # Postman collection v2.1
 ├── blog_frontend/            # Vue 3 + Vite SPA (Public + Admin Dashboard)
-├── docker/                   # Nginx configuration
+├── docker/                   # Nginx configuration & local gitignored certs/ directory
 ├── Dockerfile.php            # PHP-FPM container image
 └── docker-compose.yml        # Full stack orchestration
 ```
@@ -98,6 +104,37 @@ Full-stack personal portfolio, multilingual blog (`PT`, `EN`, `ES`), and admin d
 Import `blog_api/docs/blog_api.postman_collection.json` into Postman:
 - `{{base_url}}` defaults to `http://localhost:8080/api/v1`.
 - Running **Auth > Login** automatically saves the Bearer token into `{{token}}` for all Admin requests.
+
+---
+
+## National NFS-e Module (Indaiatuba/SP — IBGE `3520509`)
+
+The `/admin/nfse` panel and `/api/v1/admin/nfse/*` endpoints are protected by `TokenAuthFilter` + `AdminFilter` (`is_admin = 1`).
+
+1. **Configure `.env`** (copy from `.env.example`, never commit `.env` or certificates):
+   ```bash
+   cp .env.example .env
+   ```
+   Set `NFSE_ENV` (`homologacao` default or `producao`), `NFSE_CNPJ`, `NFSE_IM` (optional), `NFSE_SERIE`, `NFSE_OP_SIMP_NAC`, `NFSE_REG_ESP_TRIB`, and `NFSE_SCHEMA_VERSION` (`1.01` or `1.02`).
+
+2. **Place ICP-Brasil A1 PEM certificates outside `public/`** (`docker/certs/` is gitignored and mounted read-only at `/var/www/certs`):
+   ```bash
+   openssl pkcs12 -in your_cert.pfx -clcerts -nokeys -out docker/certs/nfse_cert.pem
+   openssl pkcs12 -in your_cert.pfx -nocerts -nodes -out docker/certs/nfse_key.pem
+   chmod 600 docker/certs/nfse_key.pem
+   ```
+
+3. **Recreate `app` to load `.env` and mounted certificates:**
+   ```bash
+   docker compose up -d app
+   ```
+
+### Main Admin Endpoints
+- `GET /api/v1/admin/nfse` · `GET /api/v1/admin/nfse/:id` · `POST /api/v1/admin/nfse`
+- `POST /api/v1/admin/nfse/:id/reenviar` (idempotent retry reusing the same `dps_id`)
+- `POST /api/v1/admin/nfse/:id/cancelar` (registers event `e101101`)
+- `GET /api/v1/admin/nfse/parametros/:cTribNac` (queries Indaiatuba `3520509` parameters on ADN)
+- `GET|POST /api/v1/admin/nfse/clientes` · `GET|PUT|PATCH|DELETE /api/v1/admin/nfse/clientes/:id`
 
 ---
 
