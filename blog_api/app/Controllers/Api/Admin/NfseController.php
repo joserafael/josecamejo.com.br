@@ -97,6 +97,7 @@ class NfseController extends BaseApiController
         $data = $this->getPayload();
 
         $rules = [
+            'cliente_id'              => 'permit_empty|is_natural_no_zero',
             'tomador_documento'       => 'required|min_length[11]|max_length[18]',
             'tomador_nome'            => 'required|min_length[2]|max_length[255]',
             'tomador_email'           => 'permit_empty|valid_email|max_length[255]',

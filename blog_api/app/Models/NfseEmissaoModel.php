@@ -28,6 +28,7 @@ class NfseEmissaoModel extends Model
         'dps_id',
         'ambiente',
         'status',
+        'cliente_id',
         'tomador_documento',
         'tomador_nome',
         'servico_codigo_trib_nac',

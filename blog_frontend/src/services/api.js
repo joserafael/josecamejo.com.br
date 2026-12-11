@@ -224,4 +224,21 @@ export const api = {
   adminGetNfseParametros(cTribNac, params = {}) {
     return request(`/admin/nfse/parametros/${encodeURIComponent(cTribNac)}${buildQuery(params)}`, { auth: true });
   },
+
+  // Admin: NFS-e Clientes (Tomadores)
+  adminListNfseClientes(params = {}) {
+    return request(`/admin/nfse/clientes${buildQuery(params)}`, { auth: true });
+  },
+  adminGetNfseCliente(id) {
+    return request(`/admin/nfse/clientes/${id}`, { auth: true });
+  },
+  adminCreateNfseCliente(payload) {
+    return request('/admin/nfse/clientes', { method: 'POST', body: JSON.stringify(payload), auth: true });
+  },
+  adminUpdateNfseCliente(id, payload) {
+    return request(`/admin/nfse/clientes/${id}`, { method: 'PATCH', body: JSON.stringify(payload), auth: true });
+  },
+  adminDeleteNfseCliente(id) {
+    return request(`/admin/nfse/clientes/${id}`, { method: 'DELETE', auth: true });
+  },
 };

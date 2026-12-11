@@ -251,12 +251,17 @@ class NfseService
             $nextNum   = ((int) ($row['max_num'] ?? 0)) + 1;
             $dpsId     = DpsBuilder::buildDpsId(NfseConfig::MUNICIPIO_IBGE, $this->config->cnpj, $serie, $nextNum);
 
+            $clienteId = isset($payload['cliente_id']) && is_numeric($payload['cliente_id']) && (int) $payload['cliente_id'] > 0
+                ? (int) $payload['cliente_id']
+                : null;
+
             $insertId = $this->model->insert([
                 'serie'                   => $serie,
                 'numero_dps'              => $nextNum,
                 'dps_id'                  => $dpsId,
                 'ambiente'                => $ambiente,
                 'status'                  => NfseEmissaoModel::STATUS_RESERVADA,
+                'cliente_id'              => $clienteId,
                 'tomador_documento'       => $tomadorDoc,
                 'tomador_nome'            => trim((string) ($payload['tomador_nome'] ?? '')),
                 'servico_codigo_trib_nac' => $cTribNac,

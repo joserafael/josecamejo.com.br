@@ -19,6 +19,7 @@
     { "key": "comment_id", "value": "1", "type": "string" },
     { "key": "message_id", "value": "1", "type": "string" },
     { "key": "nfse_id", "value": "1", "type": "string" },
+    { "key": "nfse_cliente_id", "value": "1", "type": "string" },
     { "key": "nfse_ctribnac", "value": "010701", "type": "string" }
   ],
   "item": [
@@ -1064,6 +1065,75 @@
               ]
             },
             "description": "Consulta parametrização municipal de Indaiatuba/SP (`3520509`) no ADN para o `cTribNac` informado."
+          }
+        },
+        {
+          "name": "List / Search NFS-e Clients",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/nfse/clientes?page=1&per_page=20",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "nfse", "clientes"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "per_page", "value": "20" },
+                { "key": "q", "value": "Cliente", "disabled": true },
+                { "key": "tipo_pessoa", "value": "PJ", "disabled": true }
+              ]
+            },
+            "description": "Lista e busca clientes (tomadores) salvos por nome, CPF/CNPJ ou e-mail."
+          }
+        },
+        {
+          "name": "Create NFS-e Client",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documento\": \"12345678000195\",\n  \"nome\": \"Empresa Cliente Ltda\",\n  \"email\": \"financeiro@cliente.com.br\",\n  \"telefone\": \"(19) 99999-0000\",\n  \"cep\": \"13330000\",\n  \"logradouro\": \"Rua Exemplo\",\n  \"numero\": \"100\",\n  \"bairro\": \"Centro\",\n  \"cidade\": \"Indaiatuba\",\n  \"uf\": \"SP\",\n  \"codigo_municipio_ibge\": \"3520509\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/nfse/clientes",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "nfse", "clientes"]
+            }
+          }
+        },
+        {
+          "name": "Update NFS-e Client",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documento\": \"12345678000195\",\n  \"nome\": \"Empresa Cliente Atualizada Ltda\",\n  \"email\": \"fiscal@cliente.com.br\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/admin/nfse/clientes/{{nfse_cliente_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "nfse", "clientes", "{{nfse_cliente_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete NFS-e Client",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/admin/nfse/clientes/{{nfse_cliente_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["admin", "nfse", "clientes", "{{nfse_cliente_id}}"]
+            }
           }
         }
       ]

@@ -6,15 +6,57 @@
         <p>{{ t('nfse_subtitle') }}</p>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap">
-        <button type="button" class="btn btn-secondary btn-sm" :disabled="loading" @click="loadEmissions">
+        <button
+          v-if="activeSection === 'emissoes'"
+          type="button"
+          class="btn btn-secondary btn-sm"
+          :disabled="loading"
+          @click="loadEmissions()"
+        >
           <i class="fas fa-sync-alt" :class="{ 'fa-spin': loading }"></i>
           <span>{{ t('nfse_refresh') }}</span>
         </button>
-        <button type="button" class="btn btn-primary btn-sm" @click="showForm = !showForm">
+        <button
+          v-if="activeSection === 'emissoes'"
+          type="button"
+          class="btn btn-primary btn-sm"
+          @click="showForm = !showForm"
+        >
           <i :class="showForm ? 'fas fa-minus' : 'fas fa-plus'"></i>
           <span>{{ showForm ? t('nfse_hide_form') : t('nfse_toggle_form') }}</span>
         </button>
+        <button
+          v-if="activeSection === 'clientes'"
+          type="button"
+          class="btn btn-primary btn-sm"
+          @click="openClientModal()"
+        >
+          <i class="fas fa-user-plus"></i>
+          <span>{{ t('nfse_clients_new') }}</span>
+        </button>
       </div>
+    </div>
+
+    <!-- Section Switcher Tabs (Emissões vs Clientes) -->
+    <div class="nfse-section-tabs">
+      <button
+        type="button"
+        class="btn btn-sm"
+        :class="activeSection === 'emissoes' ? 'btn-primary' : 'btn-secondary'"
+        @click="activeSection = 'emissoes'"
+      >
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>{{ t('nfse_tab_emissoes') }} ({{ meta.total }})</span>
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm"
+        :class="activeSection === 'clientes' ? 'btn-primary' : 'btn-secondary'"
+        @click="switchToClientes"
+      >
+        <i class="fas fa-address-book"></i>
+        <span>{{ t('nfse_tab_clientes') }} ({{ clientsMeta.total }})</span>
+      </button>
     </div>
 
     <!-- Safe Environment / Readiness Banner -->
@@ -47,266 +89,554 @@
       <span>{{ feedbackError }}</span>
     </div>
 
-    <!-- New DPS Emission Form -->
-    <div v-if="showForm" class="card-surface" style="margin-bottom: 24px">
-      <h2 class="nfse-section-title">{{ t('nfse_new_title') }}</h2>
+    <!-- ==================== TAB 1: EMISSÕES ==================== -->
+    <template v-if="activeSection === 'emissoes'">
+      <!-- New DPS Emission Form -->
+      <div v-if="showForm" class="card-surface" style="margin-bottom: 24px">
+        <h2 class="nfse-section-title">{{ t('nfse_new_title') }}</h2>
 
-      <form class="form-grid" @submit.prevent="submitEmission">
-        <div class="nfse-form-row">
-          <div class="form-group">
-            <label for="nfse-doc">{{ t('nfse_tomador_doc') }} *</label>
-            <input
-              id="nfse-doc"
-              v-model="form.tomador_documento"
-              type="text"
-              required
-              placeholder="000.000.000-00 / 00.000.000/0001-00"
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="nfse-nome">{{ t('nfse_tomador_nome') }} *</label>
-            <input
-              id="nfse-nome"
-              v-model="form.tomador_nome"
-              type="text"
-              required
-              placeholder="Cliente Exemplo Ltda"
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="nfse-email">{{ t('nfse_tomador_email') }}</label>
-            <input
-              id="nfse-email"
-              v-model="form.tomador_email"
-              type="email"
-              placeholder="financeiro@cliente.com.br"
-            />
-          </div>
-        </div>
-
-        <div class="nfse-form-row">
-          <div class="form-group">
-            <label for="nfse-ctrib">{{ t('nfse_ctribnac') }} *</label>
-            <div style="display: flex; gap: 8px">
-              <input
-                id="nfse-ctrib"
-                v-model="form.servico_codigo_trib_nac"
-                type="text"
-                required
-                placeholder="010701"
-                style="flex: 1"
-              />
+        <!-- Saved Client Autocomplete Picker -->
+        <div class="nfse-client-picker">
+          <div class="form-group" style="margin-bottom: 0">
+            <label for="nfse-client-search">{{ t('nfse_client_picker_label') }}</label>
+            <div class="nfse-picker-row">
+              <div class="nfse-picker-input-wrap">
+                <i class="fas fa-search nfse-picker-icon"></i>
+                <input
+                  id="nfse-client-search"
+                  v-model="pickerQuery"
+                  type="text"
+                  autocomplete="off"
+                  :placeholder="t('nfse_client_picker_placeholder')"
+                  @input="onPickerInput"
+                  @focus="onPickerFocus"
+                  @blur="onPickerBlur"
+                />
+              </div>
               <button
+                v-if="selectedClient"
                 type="button"
                 class="btn btn-secondary btn-sm"
-                :disabled="checkingParams || !form.servico_codigo_trib_nac"
-                @click="queryMunicipalParams"
+                @click="clearSelectedClient"
               >
-                <i class="fas fa-search"></i>
-                <span>{{ checkingParams ? t('nfse_checking_params') : t('nfse_check_params') }}</span>
+                <i class="fas fa-times"></i>
+                <span>{{ t('nfse_client_clear') }}</span>
               </button>
             </div>
           </div>
 
-          <div class="form-group">
-            <label for="nfse-compet">{{ t('nfse_competencia') }}</label>
-            <input id="nfse-compet" v-model="form.d_compet" type="date" />
+          <div v-if="selectedClient" class="nfse-selected-chip">
+            <i class="fas fa-user-check"></i>
+            <span>
+              <strong>{{ t('nfse_client_selected') }}:</strong>
+              {{ selectedClient.nome }} ({{ selectedClient.documento }})
+            </span>
+          </div>
+
+          <ul v-if="pickerOpen && pickerResults.length" class="nfse-picker-dropdown">
+            <li
+              v-for="client in pickerResults"
+              :key="client.id"
+              class="nfse-picker-item"
+              @mousedown.prevent="applyClientToForm(client)"
+            >
+              <div>
+                <strong>{{ client.nome }}</strong>
+                <span v-if="client.cidade" class="mono-faint"> · {{ client.cidade }}/{{ client.uf }}</span>
+              </div>
+              <div class="mono-faint">
+                {{ client.documento }}
+                <span v-if="client.email"> · {{ client.email }}</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <form class="form-grid" @submit.prevent="submitEmission">
+          <div class="nfse-form-row">
+            <div class="form-group">
+              <label for="nfse-doc">{{ t('nfse_tomador_doc') }} *</label>
+              <input
+                id="nfse-doc"
+                v-model="form.tomador_documento"
+                type="text"
+                required
+                placeholder="000.000.000-00 / 00.000.000/0001-00"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="nfse-nome">{{ t('nfse_tomador_nome') }} *</label>
+              <input
+                id="nfse-nome"
+                v-model="form.tomador_nome"
+                type="text"
+                required
+                placeholder="Cliente Exemplo Ltda"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="nfse-email">{{ t('nfse_tomador_email') }}</label>
+              <input
+                id="nfse-email"
+                v-model="form.tomador_email"
+                type="email"
+                placeholder="financeiro@cliente.com.br"
+              />
+            </div>
+          </div>
+
+          <label v-if="!selectedClient" class="checkbox-chip" style="width: fit-content">
+            <input v-model="saveRecipientAsClient" type="checkbox" />
+            <span>{{ t('nfse_client_save_on_emit') }}</span>
+          </label>
+
+          <div class="nfse-form-row">
+            <div class="form-group">
+              <label for="nfse-ctrib">{{ t('nfse_ctribnac') }} *</label>
+              <div style="display: flex; gap: 8px">
+                <input
+                  id="nfse-ctrib"
+                  v-model="form.servico_codigo_trib_nac"
+                  type="text"
+                  required
+                  placeholder="010701"
+                  style="flex: 1"
+                />
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  :disabled="checkingParams || !form.servico_codigo_trib_nac"
+                  @click="queryMunicipalParams"
+                >
+                  <i class="fas fa-search"></i>
+                  <span>{{ checkingParams ? t('nfse_checking_params') : t('nfse_check_params') }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="nfse-compet">{{ t('nfse_competencia') }}</label>
+              <input id="nfse-compet" v-model="form.d_compet" type="date" />
+            </div>
+
+            <div class="form-group">
+              <label for="nfse-valor">{{ t('nfse_valor') }} *</label>
+              <input
+                id="nfse-valor"
+                v-model="form.valor_servico"
+                type="number"
+                step="0.01"
+                min="0.01"
+                required
+                placeholder="1500.00"
+              />
+            </div>
+          </div>
+
+          <div class="nfse-form-row">
+            <div class="form-group">
+              <label for="nfse-ret">{{ t('nfse_retencao') }}</label>
+              <select id="nfse-ret" v-model="form.tp_ret_issqn">
+                <option value="1">{{ t('nfse_ret_1') }}</option>
+                <option value="2">{{ t('nfse_ret_2') }}</option>
+                <option value="3">{{ t('nfse_ret_3') }}</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="nfse-aliq">{{ t('nfse_aliquota') }}</label>
+              <input
+                id="nfse-aliq"
+                v-model="form.aliquota_issqn"
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                placeholder="2.00"
+              />
+            </div>
           </div>
 
           <div class="form-group">
-            <label for="nfse-valor">{{ t('nfse_valor') }} *</label>
-            <input
-              id="nfse-valor"
-              v-model="form.valor_servico"
-              type="number"
-              step="0.01"
-              min="0.01"
+            <label for="nfse-desc">{{ t('nfse_descricao') }} *</label>
+            <textarea
+              id="nfse-desc"
+              v-model="form.servico_descricao"
+              rows="3"
               required
-              placeholder="1500.00"
-            />
-          </div>
-        </div>
-
-        <div class="nfse-form-row">
-          <div class="form-group">
-            <label for="nfse-ret">{{ t('nfse_retencao') }}</label>
-            <select id="nfse-ret" v-model="form.tp_ret_issqn">
-              <option value="1">{{ t('nfse_ret_1') }}</option>
-              <option value="2">{{ t('nfse_ret_2') }}</option>
-              <option value="3">{{ t('nfse_ret_3') }}</option>
-            </select>
+              placeholder="Desenvolvimento e consultoria em engenharia de software..."
+            ></textarea>
           </div>
 
-          <div class="form-group">
-            <label for="nfse-aliq">{{ t('nfse_aliquota') }}</label>
-            <input
-              id="nfse-aliq"
-              v-model="form.aliquota_issqn"
-              type="number"
-              step="0.01"
-              min="0"
-              max="100"
-              placeholder="2.00"
-            />
+          <!-- Municipal Parameter Result Box -->
+          <div v-if="paramsResult" class="nfse-params-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px">
+              <strong style="font-size: 0.85rem">{{ t('nfse_params_title') }}</strong>
+              <button type="button" class="btn btn-secondary btn-sm" @click="paramsResult = null">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <pre class="nfse-code-pre">{{ formatJson(paramsResult) }}</pre>
           </div>
-        </div>
 
-        <div class="form-group">
-          <label for="nfse-desc">{{ t('nfse_descricao') }} *</label>
-          <textarea
-            id="nfse-desc"
-            v-model="form.servico_descricao"
-            rows="3"
-            required
-            placeholder="Desenvolvimento e consultoria em engenharia de software..."
-          ></textarea>
-        </div>
-
-        <!-- Municipal Parameter Result Box -->
-        <div v-if="paramsResult" class="nfse-params-box">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px">
-            <strong style="font-size: 0.85rem">{{ t('nfse_params_title') }}</strong>
-            <button type="button" class="btn btn-secondary btn-sm" @click="paramsResult = null">
-              <i class="fas fa-times"></i>
+          <div>
+            <button type="submit" class="btn btn-primary btn-sm" :disabled="submitting">
+              <i class="fas fa-paper-plane"></i>
+              <span>{{ submitting ? t('nfse_submitting') : t('nfse_submit') }}</span>
             </button>
           </div>
-          <pre class="nfse-code-pre">{{ formatJson(paramsResult) }}</pre>
+        </form>
+      </div>
+
+      <!-- Emissions Table Panel -->
+      <div class="admin-panel">
+        <div class="admin-panel-header nfse-table-header">
+          <h2>{{ t('nfse_list_title') }} ({{ meta.total }})</h2>
+
+          <div class="nfse-filters">
+            <select v-model="filters.ambiente" aria-label="Ambiente" @change="onFilterChange">
+              <option value="">{{ t('nfse_filter_all_env') }}</option>
+              <option value="homologacao">{{ t('nfse_env_homologacao') }}</option>
+              <option value="producao">{{ t('nfse_env_producao') }}</option>
+            </select>
+
+            <select v-model="filters.status" aria-label="Status" @change="onFilterChange">
+              <option value="">{{ t('nfse_filter_all_status') }}</option>
+              <option value="reservada">{{ t('nfse_status_reservada') }}</option>
+              <option value="enviada">{{ t('nfse_status_enviada') }}</option>
+              <option value="autorizada">{{ t('nfse_status_autorizada') }}</option>
+              <option value="rejeitada">{{ t('nfse_status_rejeitada') }}</option>
+              <option value="cancelada">{{ t('nfse_status_cancelada') }}</option>
+              <option value="erro_transporte">{{ t('nfse_status_erro_transporte') }}</option>
+            </select>
+          </div>
         </div>
 
-        <div>
-          <button type="submit" class="btn btn-primary btn-sm" :disabled="submitting">
-            <i class="fas fa-paper-plane"></i>
-            <span>{{ submitting ? t('nfse_submitting') : t('nfse_submit') }}</span>
+        <p v-if="!loading && !emissions.length" class="nfse-empty">
+          {{ t('nfse_empty') }}
+        </p>
+
+        <div v-else class="nfse-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>{{ t('nfse_col_num') }}</th>
+                <th>{{ t('nfse_col_ids') }}</th>
+                <th>{{ t('nfse_col_tomador') }}</th>
+                <th>{{ t('nfse_col_servico') }}</th>
+                <th>{{ t('nfse_col_valor') }}</th>
+                <th>{{ t('nfse_col_status') }}</th>
+                <th>{{ t('nfse_col_actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in emissions" :key="item.id">
+                <td>
+                  <div class="mono-strong">{{ item.serie }} / #{{ item.numero_dps }}</div>
+                  <div class="mono-faint">{{ item.ambiente }}</div>
+                </td>
+                <td>
+                  <div class="mono-faint" :title="item.dps_id">{{ truncate(item.dps_id, 26) }}</div>
+                  <div v-if="item.chave_acesso" class="mono-faint" :title="item.chave_acesso">
+                    NFSe: {{ truncate(item.chave_acesso, 22) }}
+                  </div>
+                </td>
+                <td>
+                  <div style="font-weight: 600; font-size: 0.9rem">{{ item.tomador_nome }}</div>
+                  <div class="mono-faint">{{ item.tomador_documento }}</div>
+                </td>
+                <td>
+                  <div class="mono-faint">cTribNac {{ item.servico_codigo_trib_nac }}</div>
+                  <div style="font-size: 0.85rem; color: var(--text-muted)">
+                    {{ truncate(item.servico_descricao, 48) }}
+                  </div>
+                </td>
+                <td class="mono-strong">{{ formatCurrency(item.valor_servico) }}</td>
+                <td>
+                  <span class="status-pill" :class="statusClass(item.status)">
+                    {{ statusLabel(item.status) }}
+                  </span>
+                </td>
+                <td>
+                  <div class="nfse-actions">
+                    <button
+                      v-if="canResend(item.status)"
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      :disabled="busyId === item.id"
+                      @click="resendEmission(item)"
+                    >
+                      <i class="fas fa-redo"></i>
+                      <span>{{ t('nfse_action_resend') }}</span>
+                    </button>
+
+                    <button
+                      v-if="item.status === 'autorizada'"
+                      type="button"
+                      class="btn btn-danger btn-sm"
+                      :disabled="busyId === item.id"
+                      @click="openCancelModal(item)"
+                    >
+                      <i class="fas fa-ban"></i>
+                      <span>{{ t('nfse_action_cancel') }}</span>
+                    </button>
+
+                    <button type="button" class="btn btn-secondary btn-sm" @click="openXmlModal(item)">
+                      <i class="fas fa-code"></i>
+                      <span>{{ t('nfse_action_xml') }}</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div v-if="meta.last_page > 1" class="nfse-pagination">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="meta.current_page <= 1"
+            @click="goToPage(meta.current_page - 1)"
+          >
+            {{ t('nfse_prev') }}
+          </button>
+          <span class="mono-faint">{{ meta.current_page }} / {{ meta.last_page }}</span>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="meta.current_page >= meta.last_page"
+            @click="goToPage(meta.current_page + 1)"
+          >
+            {{ t('nfse_next') }}
           </button>
         </div>
-      </form>
-    </div>
+      </div>
+    </template>
 
-    <!-- Emissions Table Panel -->
-    <div class="admin-panel">
-      <div class="admin-panel-header nfse-table-header">
-        <h2>{{ t('nfse_list_title') }} ({{ meta.total }})</h2>
+    <!-- ==================== TAB 2: CLIENTES (TOMADORES) ==================== -->
+    <template v-else>
+      <div class="admin-panel">
+        <div class="admin-panel-header nfse-table-header">
+          <h2>{{ t('nfse_clients_title') }} ({{ clientsMeta.total }})</h2>
 
-        <div class="nfse-filters">
-          <select v-model="filters.ambiente" aria-label="Ambiente" @change="onFilterChange">
-            <option value="">{{ t('nfse_filter_all_env') }}</option>
-            <option value="homologacao">{{ t('nfse_env_homologacao') }}</option>
-            <option value="producao">{{ t('nfse_env_producao') }}</option>
-          </select>
+          <div class="nfse-filters">
+            <input
+              v-model="clientsSearch"
+              type="text"
+              class="nfse-search-input"
+              :placeholder="t('nfse_clients_search_placeholder')"
+              @input="onClientsSearchInput"
+            />
+          </div>
+        </div>
 
-          <select v-model="filters.status" aria-label="Status" @change="onFilterChange">
-            <option value="">{{ t('nfse_filter_all_status') }}</option>
-            <option value="reservada">{{ t('nfse_status_reservada') }}</option>
-            <option value="enviada">{{ t('nfse_status_enviada') }}</option>
-            <option value="autorizada">{{ t('nfse_status_autorizada') }}</option>
-            <option value="rejeitada">{{ t('nfse_status_rejeitada') }}</option>
-            <option value="cancelada">{{ t('nfse_status_cancelada') }}</option>
-            <option value="erro_transporte">{{ t('nfse_status_erro_transporte') }}</option>
-          </select>
+        <p v-if="!loadingClients && !clients.length" class="nfse-empty">
+          {{ t('nfse_clients_empty') }}
+        </p>
+
+        <div v-else class="nfse-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>{{ t('nfse_clients_col_doc') }}</th>
+                <th>{{ t('nfse_clients_col_nome') }}</th>
+                <th>{{ t('nfse_clients_col_contato') }}</th>
+                <th>{{ t('nfse_clients_col_cidade') }}</th>
+                <th>{{ t('nfse_col_actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="client in clients" :key="client.id">
+                <td>
+                  <div class="mono-strong">{{ client.documento }}</div>
+                  <span class="status-pill nfse-pill-neutral" style="font-size: 0.68rem">
+                    {{ client.tipo_pessoa }}
+                  </span>
+                </td>
+                <td>
+                  <div style="font-weight: 600; font-size: 0.92rem">{{ client.nome }}</div>
+                  <div v-if="client.inscricao_municipal" class="mono-faint">
+                    IM: {{ client.inscricao_municipal }}
+                  </div>
+                </td>
+                <td>
+                  <div v-if="client.email" class="mono-faint">{{ client.email }}</div>
+                  <div v-if="client.telefone" class="mono-faint">{{ client.telefone }}</div>
+                </td>
+                <td>
+                  <div v-if="client.cidade || client.uf" style="font-size: 0.86rem">
+                    {{ client.cidade || '—' }}<span v-if="client.uf"> / {{ client.uf }}</span>
+                  </div>
+                  <div v-if="client.codigo_municipio_ibge" class="mono-faint">
+                    IBGE {{ client.codigo_municipio_ibge }}
+                  </div>
+                </td>
+                <td>
+                  <div class="nfse-actions">
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      @click="startEmissionForClient(client)"
+                    >
+                      <i class="fas fa-file-invoice"></i>
+                      <span>{{ t('nfse_clients_action_emit') }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      @click="openClientModal(client)"
+                    >
+                      <i class="fas fa-edit"></i>
+                      <span>{{ t('nfse_clients_action_edit') }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-danger btn-sm"
+                      @click="deleteClient(client)"
+                    >
+                      <i class="fas fa-trash"></i>
+                      <span>{{ t('nfse_clients_action_delete') }}</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div v-if="clientsMeta.last_page > 1" class="nfse-pagination">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="clientsMeta.current_page <= 1"
+            @click="loadClients(clientsMeta.current_page - 1)"
+          >
+            {{ t('nfse_prev') }}
+          </button>
+          <span class="mono-faint">{{ clientsMeta.current_page }} / {{ clientsMeta.last_page }}</span>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="clientsMeta.current_page >= clientsMeta.last_page"
+            @click="loadClients(clientsMeta.current_page + 1)"
+          >
+            {{ t('nfse_next') }}
+          </button>
         </div>
       </div>
+    </template>
 
-      <p v-if="!loading && !emissions.length" class="nfse-empty">
-        {{ t('nfse_empty') }}
-      </p>
+    <!-- Client Create / Edit Modal -->
+    <div v-if="clientModalOpen" class="nfse-modal-backdrop" @click.self="closeClientModal">
+      <div class="card-surface nfse-modal nfse-modal-wide">
+        <div class="nfse-modal-head">
+          <h3>{{ editingClientId ? t('nfse_clients_edit') : t('nfse_clients_new') }}</h3>
+          <button type="button" class="btn btn-secondary btn-sm" @click="closeClientModal">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
 
-      <div v-else class="nfse-table-wrap">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>{{ t('nfse_col_num') }}</th>
-              <th>{{ t('nfse_col_ids') }}</th>
-              <th>{{ t('nfse_col_tomador') }}</th>
-              <th>{{ t('nfse_col_servico') }}</th>
-              <th>{{ t('nfse_col_valor') }}</th>
-              <th>{{ t('nfse_col_status') }}</th>
-              <th>{{ t('nfse_col_actions') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="item in emissions" :key="item.id">
-              <td>
-                <div class="mono-strong">{{ item.serie }} / #{{ item.numero_dps }}</div>
-                <div class="mono-faint">{{ item.ambiente }}</div>
-              </td>
-              <td>
-                <div class="mono-faint" :title="item.dps_id">{{ truncate(item.dps_id, 26) }}</div>
-                <div v-if="item.chave_acesso" class="mono-faint" :title="item.chave_acesso">
-                  NFSe: {{ truncate(item.chave_acesso, 22) }}
-                </div>
-              </td>
-              <td>
-                <div style="font-weight: 600; font-size: 0.9rem">{{ item.tomador_nome }}</div>
-                <div class="mono-faint">{{ item.tomador_documento }}</div>
-              </td>
-              <td>
-                <div class="mono-faint">cTribNac {{ item.servico_codigo_trib_nac }}</div>
-                <div style="font-size: 0.85rem; color: var(--text-muted)">
-                  {{ truncate(item.servico_descricao, 48) }}
-                </div>
-              </td>
-              <td class="mono-strong">{{ formatCurrency(item.valor_servico) }}</td>
-              <td>
-                <span class="status-pill" :class="statusClass(item.status)">
-                  {{ statusLabel(item.status) }}
-                </span>
-              </td>
-              <td>
-                <div class="nfse-actions">
-                  <button
-                    v-if="canResend(item.status)"
-                    type="button"
-                    class="btn btn-secondary btn-sm"
-                    :disabled="busyId === item.id"
-                    @click="resendEmission(item)"
-                  >
-                    <i class="fas fa-redo"></i>
-                    <span>{{ t('nfse_action_resend') }}</span>
-                  </button>
+        <form class="form-grid" @submit.prevent="saveClient">
+          <div class="nfse-form-row">
+            <div class="form-group">
+              <label for="cli-doc">{{ t('nfse_clients_col_doc') }} *</label>
+              <input
+                id="cli-doc"
+                v-model="clientForm.documento"
+                type="text"
+                required
+                placeholder="000.000.000-00 / 00.000.000/0001-00"
+              />
+            </div>
 
-                  <button
-                    v-if="item.status === 'autorizada'"
-                    type="button"
-                    class="btn btn-danger btn-sm"
-                    :disabled="busyId === item.id"
-                    @click="openCancelModal(item)"
-                  >
-                    <i class="fas fa-ban"></i>
-                    <span>{{ t('nfse_action_cancel') }}</span>
-                  </button>
+            <div class="form-group">
+              <label for="cli-nome">{{ t('nfse_clients_col_nome') }} *</label>
+              <input id="cli-nome" v-model="clientForm.nome" type="text" required />
+            </div>
+          </div>
 
-                  <button type="button" class="btn btn-secondary btn-sm" @click="openXmlModal(item)">
-                    <i class="fas fa-code"></i>
-                    <span>{{ t('nfse_action_xml') }}</span>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+          <div class="nfse-form-row">
+            <div class="form-group">
+              <label for="cli-email">{{ t('email') }}</label>
+              <input id="cli-email" v-model="clientForm.email" type="email" />
+            </div>
 
-      <!-- Pagination -->
-      <div v-if="meta.last_page > 1" class="nfse-pagination">
-        <button
-          type="button"
-          class="btn btn-secondary btn-sm"
-          :disabled="meta.current_page <= 1"
-          @click="goToPage(meta.current_page - 1)"
-        >
-          {{ t('nfse_prev') }}
-        </button>
-        <span class="mono-faint">{{ meta.current_page }} / {{ meta.last_page }}</span>
-        <button
-          type="button"
-          class="btn btn-secondary btn-sm"
-          :disabled="meta.current_page >= meta.last_page"
-          @click="goToPage(meta.current_page + 1)"
-        >
-          {{ t('nfse_next') }}
-        </button>
+            <div class="form-group">
+              <label for="cli-tel">{{ t('phone') }}</label>
+              <input id="cli-tel" v-model="clientForm.telefone" type="text" />
+            </div>
+
+            <div class="form-group">
+              <label for="cli-im">{{ t('nfse_client_field_im') }}</label>
+              <input id="cli-im" v-model="clientForm.inscricao_municipal" type="text" />
+            </div>
+          </div>
+
+          <div class="nfse-form-row">
+            <div class="form-group">
+              <label for="cli-cep">{{ t('nfse_client_field_cep') }}</label>
+              <input id="cli-cep" v-model="clientForm.cep" type="text" placeholder="13330-000" />
+            </div>
+
+            <div class="form-group">
+              <label for="cli-log">{{ t('nfse_client_field_logradouro') }}</label>
+              <input id="cli-log" v-model="clientForm.logradouro" type="text" />
+            </div>
+
+            <div class="form-group">
+              <label for="cli-num">{{ t('nfse_client_field_numero') }}</label>
+              <input id="cli-num" v-model="clientForm.numero" type="text" />
+            </div>
+          </div>
+
+          <div class="nfse-form-row">
+            <div class="form-group">
+              <label for="cli-comp">{{ t('nfse_client_field_complemento') }}</label>
+              <input id="cli-comp" v-model="clientForm.complemento" type="text" />
+            </div>
+
+            <div class="form-group">
+              <label for="cli-bairro">{{ t('nfse_client_field_bairro') }}</label>
+              <input id="cli-bairro" v-model="clientForm.bairro" type="text" />
+            </div>
+
+            <div class="form-group">
+              <label for="cli-cidade">{{ t('nfse_client_field_cidade') }}</label>
+              <input id="cli-cidade" v-model="clientForm.cidade" type="text" />
+            </div>
+          </div>
+
+          <div class="nfse-form-row">
+            <div class="form-group">
+              <label for="cli-uf">{{ t('nfse_client_field_uf') }}</label>
+              <input id="cli-uf" v-model="clientForm.uf" type="text" maxlength="2" placeholder="SP" />
+            </div>
+
+            <div class="form-group">
+              <label for="cli-ibge">{{ t('nfse_client_field_ibge') }}</label>
+              <input id="cli-ibge" v-model="clientForm.codigo_municipio_ibge" type="text" maxlength="7" placeholder="3520509" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="cli-obs">{{ t('nfse_client_field_obs') }}</label>
+            <textarea id="cli-obs" v-model="clientForm.observacoes" rows="2"></textarea>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 8px">
+            <button type="button" class="btn btn-secondary btn-sm" @click="closeClientModal">
+              {{ t('nfse_close') }}
+            </button>
+            <button type="submit" class="btn btn-primary btn-sm" :disabled="savingClient">
+              <i class="fas fa-save"></i>
+              <span>{{ savingClient ? t('nfse_client_saving') : t('nfse_client_save_btn') }}</span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 
@@ -425,6 +755,9 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { api } from '../../services/api';
 import { t } from '../../i18n/messages';
 
+const activeSection = ref('emissoes');
+
+// Emissions state
 const emissions = ref([]);
 const config = ref(null);
 const loading = ref(false);
@@ -453,6 +786,7 @@ const filters = reactive({
 const todayIso = new Date().toISOString().slice(0, 10);
 
 const form = reactive({
+  cliente_id: null,
   tomador_documento: '',
   tomador_nome: '',
   tomador_email: '',
@@ -464,6 +798,48 @@ const form = reactive({
   aliquota_issqn: '',
 });
 
+const saveRecipientAsClient = ref(false);
+
+// Client picker state (inside emission form)
+const pickerQuery = ref('');
+const pickerResults = ref([]);
+const pickerOpen = ref(false);
+const selectedClient = ref(null);
+let pickerTimer = null;
+
+// Clients CRUD state
+const clients = ref([]);
+const loadingClients = ref(false);
+const clientsSearch = ref('');
+const clientsMeta = reactive({
+  current_page: 1,
+  per_page: 20,
+  total: 0,
+  last_page: 1,
+});
+let clientsSearchTimer = null;
+
+const clientModalOpen = ref(false);
+const editingClientId = ref(null);
+const savingClient = ref(false);
+const clientForm = reactive({
+  documento: '',
+  nome: '',
+  email: '',
+  telefone: '',
+  inscricao_municipal: '',
+  cep: '',
+  logradouro: '',
+  numero: '',
+  complemento: '',
+  bairro: '',
+  cidade: '',
+  uf: '',
+  codigo_municipio_ibge: '',
+  observacoes: '',
+});
+
+// Modals
 const cancelTarget = ref(null);
 const cancelForm = reactive({
   c_motivo: 2,
@@ -490,6 +866,8 @@ function clearFeedback() {
   feedbackSuccess.value = '';
   feedbackError.value = '';
 }
+
+// ==================== EMISSIONS ====================
 
 async function loadEmissions(page = meta.current_page) {
   loading.value = true;
@@ -529,7 +907,24 @@ async function submitEmission() {
   clearFeedback();
   submitting.value = true;
   try {
+    // Optionally save new recipient into nfse_clientes before emitting
+    let clienteId = form.cliente_id;
+    if (!clienteId && saveRecipientAsClient.value) {
+      try {
+        const saved = await api.adminCreateNfseCliente({
+          documento: form.tomador_documento,
+          nome: form.tomador_nome,
+          email: form.tomador_email || undefined,
+        });
+        clienteId = saved.data?.id || null;
+        await loadClients(1);
+      } catch {
+        // Ignore duplicate client error so emission still proceeds
+      }
+    }
+
     const payload = {
+      cliente_id: clienteId || undefined,
       tomador_documento: form.tomador_documento,
       tomador_nome: form.tomador_nome,
       tomador_email: form.tomador_email || undefined,
@@ -544,11 +939,13 @@ async function submitEmission() {
     const res = await api.adminCreateNfse(payload);
     const created = res.data;
     feedbackSuccess.value = `DPS #${created.numero_dps} (${created.dps_id}) — status: ${statusLabel(created.status)}.`;
+    clearSelectedClient();
     form.tomador_documento = '';
     form.tomador_nome = '';
     form.tomador_email = '';
     form.servico_descricao = '';
     form.valor_servico = '';
+    saveRecipientAsClient.value = false;
     await loadEmissions(1);
   } catch (err) {
     const returned = err.data?.data;
@@ -646,6 +1043,195 @@ async function copyActiveContent() {
   }, 1800);
 }
 
+// ==================== CLIENT PICKER & CRUD ====================
+
+async function fetchPickerClients(query) {
+  try {
+    const res = await api.adminListNfseClientes({ q: query || undefined, per_page: 8 });
+    pickerResults.value = res.data || [];
+    pickerOpen.value = pickerResults.value.length > 0;
+  } catch {
+    pickerResults.value = [];
+    pickerOpen.value = false;
+  }
+}
+
+function onPickerFocus() {
+  fetchPickerClients(pickerQuery.value.trim());
+}
+
+function onPickerBlur() {
+  setTimeout(() => {
+    pickerOpen.value = false;
+  }, 150);
+}
+
+function onPickerInput() {
+  clearTimeout(pickerTimer);
+  pickerTimer = setTimeout(() => {
+    fetchPickerClients(pickerQuery.value.trim());
+  }, 200);
+}
+
+function applyClientToForm(client) {
+  selectedClient.value = client;
+  form.cliente_id = client.id;
+  form.tomador_documento = client.documento || '';
+  form.tomador_nome = client.nome || '';
+  form.tomador_email = client.email || '';
+  pickerQuery.value = `${client.nome} (${client.documento})`;
+  pickerOpen.value = false;
+  saveRecipientAsClient.value = false;
+}
+
+function clearSelectedClient() {
+  selectedClient.value = null;
+  form.cliente_id = null;
+  pickerQuery.value = '';
+  pickerOpen.value = false;
+}
+
+async function loadClients(page = clientsMeta.current_page) {
+  loadingClients.value = true;
+  try {
+    const res = await api.adminListNfseClientes({
+      page,
+      per_page: clientsMeta.per_page,
+      q: clientsSearch.value.trim() || undefined,
+    });
+    clients.value = res.data || [];
+    if (res.meta) {
+      clientsMeta.current_page = res.meta.current_page;
+      clientsMeta.per_page = res.meta.per_page;
+      clientsMeta.total = res.meta.total;
+      clientsMeta.last_page = res.meta.last_page;
+    }
+  } catch (err) {
+    feedbackError.value = err.message || 'Erro ao carregar clientes.';
+  } finally {
+    loadingClients.value = false;
+  }
+}
+
+function switchToClientes() {
+  activeSection.value = 'clientes';
+  loadClients(1);
+}
+
+function onClientsSearchInput() {
+  clearTimeout(clientsSearchTimer);
+  clientsSearchTimer = setTimeout(() => {
+    loadClients(1);
+  }, 220);
+}
+
+function startEmissionForClient(client) {
+  applyClientToForm(client);
+  activeSection.value = 'emissoes';
+  showForm.value = true;
+}
+
+function resetClientForm() {
+  editingClientId.value = null;
+  clientForm.documento = '';
+  clientForm.nome = '';
+  clientForm.email = '';
+  clientForm.telefone = '';
+  clientForm.inscricao_municipal = '';
+  clientForm.cep = '';
+  clientForm.logradouro = '';
+  clientForm.numero = '';
+  clientForm.complemento = '';
+  clientForm.bairro = '';
+  clientForm.cidade = '';
+  clientForm.uf = '';
+  clientForm.codigo_municipio_ibge = '';
+  clientForm.observacoes = '';
+}
+
+function openClientModal(client = null) {
+  clearFeedback();
+  resetClientForm();
+  if (client) {
+    editingClientId.value = client.id;
+    clientForm.documento = client.documento || '';
+    clientForm.nome = client.nome || '';
+    clientForm.email = client.email || '';
+    clientForm.telefone = client.telefone || '';
+    clientForm.inscricao_municipal = client.inscricao_municipal || '';
+    clientForm.cep = client.cep || '';
+    clientForm.logradouro = client.logradouro || '';
+    clientForm.numero = client.numero || '';
+    clientForm.complemento = client.complemento || '';
+    clientForm.bairro = client.bairro || '';
+    clientForm.cidade = client.cidade || '';
+    clientForm.uf = client.uf || '';
+    clientForm.codigo_municipio_ibge = client.codigo_municipio_ibge || '';
+    clientForm.observacoes = client.observacoes || '';
+  }
+  clientModalOpen.value = true;
+}
+
+function closeClientModal() {
+  clientModalOpen.value = false;
+}
+
+async function saveClient() {
+  clearFeedback();
+  savingClient.value = true;
+  try {
+    const payload = {
+      documento: clientForm.documento,
+      nome: clientForm.nome,
+      email: clientForm.email || undefined,
+      telefone: clientForm.telefone || undefined,
+      inscricao_municipal: clientForm.inscricao_municipal || undefined,
+      cep: clientForm.cep || undefined,
+      logradouro: clientForm.logradouro || undefined,
+      numero: clientForm.numero || undefined,
+      complemento: clientForm.complemento || undefined,
+      bairro: clientForm.bairro || undefined,
+      cidade: clientForm.cidade || undefined,
+      uf: clientForm.uf || undefined,
+      codigo_municipio_ibge: clientForm.codigo_municipio_ibge || undefined,
+      observacoes: clientForm.observacoes || undefined,
+    };
+
+    if (editingClientId.value) {
+      await api.adminUpdateNfseCliente(editingClientId.value, payload);
+    } else {
+      await api.adminCreateNfseCliente(payload);
+    }
+
+    clientModalOpen.value = false;
+    feedbackSuccess.value = t('nfse_clients_saved');
+    await loadClients(clientsMeta.current_page);
+  } catch (err) {
+    feedbackError.value = err.message || 'Erro ao salvar cliente.';
+  } finally {
+    savingClient.value = false;
+  }
+}
+
+async function deleteClient(client) {
+  if (typeof window !== 'undefined' && !window.confirm(t('nfse_clients_confirm_delete'))) {
+    return;
+  }
+  clearFeedback();
+  try {
+    await api.adminDeleteNfseCliente(client.id);
+    if (selectedClient.value && Number(selectedClient.value.id) === Number(client.id)) {
+      clearSelectedClient();
+    }
+    feedbackSuccess.value = t('nfse_clients_deleted');
+    await loadClients(clientsMeta.current_page);
+  } catch (err) {
+    feedbackError.value = err.message || 'Erro ao excluir cliente.';
+  }
+}
+
+// ==================== HELPERS ====================
+
 function canResend(status) {
   return ['reservada', 'enviada', 'erro_transporte', 'rejeitada'].includes(status);
 }
@@ -686,10 +1272,20 @@ function formatJson(obj) {
   }
 }
 
-onMounted(() => loadEmissions(1));
+onMounted(() => {
+  loadEmissions(1);
+  loadClients(1);
+});
 </script>
 
 <style scoped>
+.nfse-section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
 .nfse-env-bar {
   margin-bottom: 18px;
   padding: 16px 20px;
@@ -722,6 +1318,85 @@ onMounted(() => loadEmissions(1));
   margin-bottom: 16px;
 }
 
+.nfse-client-picker {
+  position: relative;
+  margin-bottom: 18px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.nfse-client-picker label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--text-muted);
+}
+
+.nfse-picker-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.nfse-picker-input-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.nfse-picker-icon {
+  position: absolute;
+  left: 14px;
+  font-size: 0.85rem;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+.nfse-picker-input-wrap input {
+  width: 100%;
+  padding-left: 38px;
+}
+
+.nfse-selected-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.nfse-picker-dropdown {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: calc(100% - 4px);
+  z-index: 30;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  background: var(--surface, var(--bg));
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.nfse-picker-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.nfse-picker-item:hover {
+  background: var(--bg);
+}
+
 .nfse-form-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -742,13 +1417,18 @@ onMounted(() => loadEmissions(1));
   flex-wrap: wrap;
 }
 
-.nfse-filters select {
+.nfse-filters select,
+.nfse-search-input {
   padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
   font-size: 0.82rem;
+}
+
+.nfse-search-input {
+  min-width: 240px;
 }
 
 .nfse-table-wrap {

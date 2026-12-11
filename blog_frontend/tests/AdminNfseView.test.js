@@ -12,6 +12,10 @@ vi.mock('../src/services/api', () => ({
     adminResendNfse: vi.fn(),
     adminCancelNfse: vi.fn(),
     adminGetNfseParametros: vi.fn(),
+    adminListNfseClientes: vi.fn(),
+    adminCreateNfseCliente: vi.fn(),
+    adminUpdateNfseCliente: vi.fn(),
+    adminDeleteNfseCliente: vi.fn(),
   },
 }));
 
@@ -51,6 +55,22 @@ describe('AdminNfseView', () => {
       },
       meta: { current_page: 1, per_page: 20, total: 1, last_page: 1 },
     });
+
+    api.adminListNfseClientes.mockResolvedValue({
+      data: [
+        {
+          id: 10,
+          documento: '12345678000195',
+          tipo_pessoa: 'PJ',
+          nome: 'Acme Tecnologia Ltda',
+          email: 'financeiro@acme.com.br',
+          cidade: 'Indaiatuba',
+          uf: 'SP',
+          codigo_municipio_ibge: '3520509',
+        },
+      ],
+      meta: { current_page: 1, per_page: 20, total: 1, last_page: 1 },
+    });
   });
 
   it('renders emissions list, config warning, and idempotent resend action', async () => {
@@ -72,6 +92,40 @@ describe('AdminNfseView', () => {
     await flushPromises();
 
     expect(api.adminResendNfse).toHaveBeenCalledWith(1);
+  });
+
+  it('allows searching and selecting a saved client to auto-fill the emission form', async () => {
+    const wrapper = mount(AdminNfseView);
+    await flushPromises();
+
+    const searchInput = wrapper.find('#nfse-client-search');
+    await searchInput.trigger('focus');
+    await flushPromises();
+
+    const suggestion = wrapper.find('.nfse-picker-item');
+    expect(suggestion.exists()).toBe(true);
+    expect(suggestion.text()).toContain('Acme Tecnologia Ltda');
+
+    await suggestion.trigger('mousedown');
+    await flushPromises();
+
+    expect(wrapper.find('#nfse-doc').element.value).toBe('12345678000195');
+    expect(wrapper.find('#nfse-nome').element.value).toBe('Acme Tecnologia Ltda');
+    expect(wrapper.find('#nfse-email').element.value).toBe('financeiro@acme.com.br');
+  });
+
+  it('switches to Clientes tab and renders saved clients CRUD list', async () => {
+    const wrapper = mount(AdminNfseView);
+    await flushPromises();
+
+    const clientsTabBtn = wrapper.findAll('button').find((b) => b.text().includes('Clientes (Tomadores)'));
+    expect(clientsTabBtn).toBeTruthy();
+    await clientsTabBtn.trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Acme Tecnologia Ltda');
+    expect(wrapper.text()).toContain('12345678000195');
+    expect(wrapper.text()).toContain('Emitir NFS-e');
   });
 
   it('supports switching UI strings to EN and ES', async () => {

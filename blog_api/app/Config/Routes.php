@@ -114,6 +114,15 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
         $routes->get('nfse', 'NfseController::index');
         $routes->post('nfse', 'NfseController::create');
         $routes->get('nfse/parametros/(:segment)', 'NfseController::parametros/$1');
+
+        // NFS-e Clientes (Tomadores)
+        $routes->get('nfse/clientes', 'NfseClienteController::index');
+        $routes->post('nfse/clientes', 'NfseClienteController::create');
+        $routes->get('nfse/clientes/(:num)', 'NfseClienteController::show/$1');
+        $routes->put('nfse/clientes/(:num)', 'NfseClienteController::update/$1');
+        $routes->patch('nfse/clientes/(:num)', 'NfseClienteController::update/$1');
+        $routes->delete('nfse/clientes/(:num)', 'NfseClienteController::delete/$1');
+
         $routes->get('nfse/(:num)', 'NfseController::show/$1');
         $routes->post('nfse/(:num)/reenviar', 'NfseController::reenviar/$1');
         $routes->post('nfse/(:num)/cancelar', 'NfseController::cancelar/$1');
