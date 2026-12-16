@@ -20,7 +20,7 @@
         :title="t('solve_math')"
         @click="refresh"
       >
-        <i class="fas fa-sync-alt"></i>
+        <AppIcon name="sync-alt" />
       </button>
     </div>
     <span v-if="error" class="error-message">{{ error }}</span>
@@ -31,6 +31,7 @@
 import { onMounted, ref } from 'vue';
 import { api } from '../services/api';
 import { t } from '../i18n/messages';
+import AppIcon from './AppIcon.vue';
 
 defineProps({
   modelValue: {

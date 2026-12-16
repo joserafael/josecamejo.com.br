@@ -2,50 +2,50 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { isAuthenticated } from '../composables/auth';
 import { api } from '../services/api';
 import HomeView from '../views/HomeView.vue';
-import BlogListView from '../views/BlogListView.vue';
-import BlogPostView from '../views/BlogPostView.vue';
-import PrivacyPolicyView from '../views/PrivacyPolicyView.vue';
-import NotFoundView from '../views/NotFoundView.vue';
 import { updateSeoMeta } from '../utils/seo';
-import AdminLoginView from '../views/admin/AdminLoginView.vue';
-import AdminLayout from '../views/admin/AdminLayout.vue';
-import AdminDashboardView from '../views/admin/AdminDashboardView.vue';
-import AdminAnalyticsView from '../views/admin/AdminAnalyticsView.vue';
-import AdminPostsView from '../views/admin/AdminPostsView.vue';
-import AdminCategoriesView from '../views/admin/AdminCategoriesView.vue';
-import AdminTagsView from '../views/admin/AdminTagsView.vue';
-import AdminMediaView from '../views/admin/AdminMediaView.vue';
-import AdminCommentsView from '../views/admin/AdminCommentsView.vue';
-import AdminMessagesView from '../views/admin/AdminMessagesView.vue';
-import AdminAccountView from '../views/admin/AdminAccountView.vue';
-import AdminNfseView from '../views/admin/AdminNfseView.vue';
+
+let adminAssetsLoaded = false;
+function loadAdminAssets() {
+  if (adminAssetsLoaded) return;
+  adminAssetsLoaded = true;
+  import('../assets/admin.css');
+  if (typeof document !== 'undefined' && !document.getElementById('admin-fontawesome-css')) {
+    const link = document.createElement('link');
+    link.id = 'admin-fontawesome-css';
+    link.rel = 'stylesheet';
+    link.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css';
+    link.crossOrigin = 'anonymous';
+    link.referrerPolicy = 'no-referrer';
+    document.head.appendChild(link);
+  }
+}
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', name: 'home', component: HomeView },
-    { path: '/blog', name: 'blog', component: BlogListView },
-    { path: '/blog/:slug', name: 'post', component: BlogPostView },
-    { path: '/privacy-policy', name: 'privacy-policy', component: PrivacyPolicyView },
-    { path: '/admin/login', name: 'admin-login', component: AdminLoginView },
+    { path: '/blog', name: 'blog', component: () => import('../views/BlogListView.vue') },
+    { path: '/blog/:slug', name: 'post', component: () => import('../views/BlogPostView.vue') },
+    { path: '/privacy-policy', name: 'privacy-policy', component: () => import('../views/PrivacyPolicyView.vue') },
+    { path: '/admin/login', name: 'admin-login', component: () => import('../views/admin/AdminLoginView.vue') },
     {
       path: '/admin',
-      component: AdminLayout,
+      component: () => import('../views/admin/AdminLayout.vue'),
       meta: { requiresAuth: true },
       children: [
-        { path: '', name: 'admin-dashboard', component: AdminDashboardView, meta: { title: 'Visão Geral' } },
-        { path: 'analytics', name: 'admin-analytics', component: AdminAnalyticsView, meta: { title: 'Estatísticas' } },
-        { path: 'posts', name: 'admin-posts', component: AdminPostsView, meta: { title: 'Posts' } },
-        { path: 'categories', name: 'admin-categories', component: AdminCategoriesView, meta: { title: 'Categorias' } },
-        { path: 'tags', name: 'admin-tags', component: AdminTagsView, meta: { title: 'Tags' } },
-        { path: 'media', name: 'admin-media', component: AdminMediaView, meta: { title: 'Mídia' } },
-        { path: 'comments', name: 'admin-comments', component: AdminCommentsView, meta: { title: 'Comentários' } },
-        { path: 'messages', name: 'admin-messages', component: AdminMessagesView, meta: { title: 'Mensagens' } },
-        { path: 'nfse', name: 'admin-nfse', component: AdminNfseView, meta: { title: 'NFS-e (Indaiatuba)' } },
-        { path: 'account', name: 'admin-account', component: AdminAccountView, meta: { title: 'Minha Conta' } },
+        { path: '', name: 'admin-dashboard', component: () => import('../views/admin/AdminDashboardView.vue'), meta: { title: 'Visão Geral' } },
+        { path: 'analytics', name: 'admin-analytics', component: () => import('../views/admin/AdminAnalyticsView.vue'), meta: { title: 'Estatísticas' } },
+        { path: 'posts', name: 'admin-posts', component: () => import('../views/admin/AdminPostsView.vue'), meta: { title: 'Posts' } },
+        { path: 'categories', name: 'admin-categories', component: () => import('../views/admin/AdminCategoriesView.vue'), meta: { title: 'Categorias' } },
+        { path: 'tags', name: 'admin-tags', component: () => import('../views/admin/AdminTagsView.vue'), meta: { title: 'Tags' } },
+        { path: 'media', name: 'admin-media', component: () => import('../views/admin/AdminMediaView.vue'), meta: { title: 'Mídia' } },
+        { path: 'comments', name: 'admin-comments', component: () => import('../views/admin/AdminCommentsView.vue'), meta: { title: 'Comentários' } },
+        { path: 'messages', name: 'admin-messages', component: () => import('../views/admin/AdminMessagesView.vue'), meta: { title: 'Mensagens' } },
+        { path: 'nfse', name: 'admin-nfse', component: () => import('../views/admin/AdminNfseView.vue'), meta: { title: 'NFS-e (Indaiatuba)' } },
+        { path: 'account', name: 'admin-account', component: () => import('../views/admin/AdminAccountView.vue'), meta: { title: 'Minha Conta' } },
       ],
     },
-    { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('../views/NotFoundView.vue') },
   ],
   scrollBehavior(to) {
     if (to.hash) {
@@ -56,6 +56,9 @@ const router = createRouter({
 });
 
 router.beforeEach((to) => {
+  if (to.path.startsWith('/admin')) {
+    loadAdminAssets();
+  }
   if (to.meta.requiresAuth && !isAuthenticated()) {
     return { name: 'admin-login' };
   }

@@ -19,7 +19,7 @@
     <p class="comment-content">{{ comment.content }}</p>
 
     <button type="button" class="reply-btn" @click="$emit('reply', comment)">
-      <i class="fas fa-reply"></i> {{ t('reply') }}
+      <AppIcon name="reply" /> {{ t('reply') }}
     </button>
 
     <div v-if="comment.replies && comment.replies.length" class="comment-replies">
@@ -35,6 +35,7 @@
 
 <script setup>
 import { i18nState, t } from '../i18n/messages';
+import AppIcon from './AppIcon.vue';
 
 defineOptions({ name: 'CommentItem' });
 

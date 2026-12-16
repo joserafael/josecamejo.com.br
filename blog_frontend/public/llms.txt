@@ -1,0 +1,24 @@
+# José Rafael Camejo
+
+> Personal portfolio and technical blog of José Rafael Camejo, a Full Stack Developer & AI Engineer specializing in PHP (CodeIgniter, CakePHP, Laravel), Ruby on Rails, Python, Vue.js, Docker, APIs, AI/LLMs, Agent Skills, and MCP. Content is published in Portuguese (pt-BR), English (en), and Spanish (es).
+
+## Main Pages
+
+- [Home & Portfolio](https://josecamejo.com.br/): Developer profile, technical skills, AI & Agent Skills highlights, latest articles, and contact form.
+- [Blog](https://josecamejo.com.br/blog): Technical articles on software engineering, AI workflows, Docker, PHP, Vue.js, and web architecture.
+- [Privacy Policy](https://josecamejo.com.br/privacy-policy): Information about cookies, analytics, and privacy preferences.
+
+## Feeds & Discovery
+
+- [Sitemap](https://josecamejo.com.br/sitemap.xml): XML sitemap of all public pages and blog posts.
+- [RSS Feed (All)](https://josecamejo.com.br/rss.xml): Complete RSS feed of published articles.
+- [RSS Feed (Português)](https://josecamejo.com.br/rss/pt.xml): Articles in Brazilian Portuguese.
+- [RSS Feed (English)](https://josecamejo.com.br/rss/en.xml): Articles in English.
+- [RSS Feed (Español)](https://josecamejo.com.br/rss/es.xml): Articles in Spanish.
+
+## Profiles
+
+- [GitHub](https://github.com/joserafael): Open-source repositories and projects.
+- [LinkedIn](https://www.linkedin.com/in/jose-rafael-camejo/): Professional background and experience.
+- [Bluesky](https://bsky.app/profile/josecamejo.com.br): Social updates.
+- [X (Twitter)](https://www.x.com/joserafael): Social updates.

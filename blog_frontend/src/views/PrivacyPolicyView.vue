@@ -1,7 +1,7 @@
 <template>
   <div class="article-shell">
     <RouterLink to="/" class="back-link">
-      <i class="fas fa-arrow-left"></i> {{ t('home') }}
+      <AppIcon name="arrow-left" /> {{ t('home') }}
     </RouterLink>
 
     <article class="post-article">
@@ -48,7 +48,7 @@
             <strong style="font-family: var(--font-mono); margin-left: 6px">{{ statusLabel }}</strong>
           </span>
           <button type="button" class="btn btn-secondary btn-sm" @click="reopenBanner">
-            <i class="fas fa-cookie-bite"></i> {{ t('cookie_change_btn') }}
+            <AppIcon name="cookie-bite" /> {{ t('cookie_change_btn') }}
           </button>
         </div>
 
@@ -57,7 +57,7 @@
 
         <div style="margin-top: 24px">
           <RouterLink :to="{ path: '/', hash: '#contact' }" class="btn btn-primary btn-sm">
-            <i class="fas fa-envelope"></i> {{ t('contact_me') }}
+            <AppIcon name="envelope" /> {{ t('contact_me') }}
           </RouterLink>
         </div>
       </div>
@@ -69,6 +69,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { i18nState, t } from '../i18n/messages';
 import { updateSeoMeta } from '../utils/seo';
+import AppIcon from '../components/AppIcon.vue';
 
 const consent = ref(localStorage.getItem('blog_cookie_consent') || '');
 

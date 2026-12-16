@@ -1,7 +1,7 @@
 <template>
   <div class="article-shell">
     <RouterLink to="/blog" class="back-link">
-      <i class="fas fa-arrow-left"></i> {{ t('back_to_blog') }}
+      <AppIcon name="arrow-left" /> {{ t('back_to_blog') }}
     </RouterLink>
 
     <p v-if="loading" style="text-align: center; color: var(--text-muted); padding: 60px 0">
@@ -17,9 +17,9 @@
         <div class="post-meta">
           <span v-if="post.category" class="post-badge">{{ post.category.name }}</span>
           <span v-if="post.subcategory" class="tag-pill">{{ post.subcategory.name }}</span>
-          <span v-if="post.author"><i class="fas fa-user"></i> {{ post.author.name }}</span>
+          <span v-if="post.author"><AppIcon name="user" /> {{ post.author.name }}</span>
           <span>{{ formatDate(post.published_at || post.created_at) }}</span>
-          <span><i class="far fa-eye"></i> {{ post.views_count }} {{ t('views') }}</span>
+          <span><AppIcon name="eye" /> {{ post.views_count }} {{ t('views') }}</span>
         </div>
 
         <h1>{{ post.title }}</h1>
@@ -43,7 +43,7 @@
 
       <section class="comments-card">
         <h2>
-          <i class="far fa-comments"></i>
+          <AppIcon name="comments" />
           {{ t('comments') }} ({{ countComments(comments) }})
         </h2>
 
@@ -85,6 +85,7 @@ import { renderMarkdown } from '../utils/markdown';
 import { buildBlogPostJsonLd, updateSeoMeta } from '../utils/seo';
 import CommentItem from '../components/CommentItem.vue';
 import CommentForm from '../components/CommentForm.vue';
+import AppIcon from '../components/AppIcon.vue';
 
 const route = useRoute();
 const post = ref(null);

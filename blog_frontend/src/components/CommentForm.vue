@@ -8,12 +8,12 @@
     </div>
 
     <div v-if="noticeMessage" class="alert" :class="noticeType">
-      <i :class="noticeType === 'alert-success' ? 'fas fa-check-circle' : 'fas fa-info-circle'"></i>
+      <AppIcon :name="noticeType === 'alert-success' ? 'check-circle' : 'info-circle'" />
       <span>{{ noticeMessage }}</span>
     </div>
 
     <div v-if="generalError" class="alert alert-error">
-      <i class="fas fa-exclamation-circle"></i>
+      <AppIcon name="exclamation-circle" />
       <span>{{ generalError }}</span>
     </div>
 
@@ -65,7 +65,7 @@
 
       <div>
         <button type="submit" class="btn btn-primary" :disabled="submitting">
-          <i class="fas fa-comment-dots"></i>
+          <AppIcon name="comment-dots" />
           <span>{{ submitting ? t('sending') : t('submit_comment') }}</span>
         </button>
       </div>
@@ -78,6 +78,7 @@ import { reactive, ref } from 'vue';
 import { api } from '../services/api';
 import { t } from '../i18n/messages';
 import MathCaptchaField from './MathCaptchaField.vue';
+import AppIcon from './AppIcon.vue';
 
 const props = defineProps({
   postSlug: {
