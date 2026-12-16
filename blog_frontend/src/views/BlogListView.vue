@@ -55,7 +55,7 @@
               <div class="post-meta">
                 <span v-if="post.category" class="post-badge">{{ post.category.name }}</span>
                 <span>{{ formatDate(post.published_at || post.created_at) }}</span>
-                <span><i class="far fa-eye"></i> {{ post.views_count }}</span>
+                <span><AppIcon name="eye" /> {{ post.views_count }}</span>
               </div>
 
               <h3>
@@ -74,8 +74,12 @@
                 </span>
               </div>
 
-              <RouterLink :to="`/blog/${post.slug}`" class="read-more-link">
-                {{ t('read_more') }} <i class="fas fa-arrow-right"></i>
+              <RouterLink
+                :to="`/blog/${post.slug}`"
+                class="read-more-link"
+                :aria-label="`${t('read_more')}: ${post.title}`"
+              >
+                {{ t('read_more') }} <AppIcon name="arrow-right" />
               </RouterLink>
             </div>
           </article>
@@ -109,6 +113,7 @@ import { api } from '../services/api';
 import { i18nState, t } from '../i18n/messages';
 import { buildBlogListJsonLd, updateSeoMeta } from '../utils/seo';
 import { renderMarkdown } from '../utils/markdown';
+import AppIcon from '../components/AppIcon.vue';
 
 const posts = ref([]);
 const categories = ref([]);

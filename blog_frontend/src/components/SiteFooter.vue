@@ -23,7 +23,7 @@
             color: var(--text-muted);
           "
         >
-          <i class="fab fa-github"></i>
+          <AppIcon name="github" />
           <span>joserafael/josecamejo.com.br</span>
         </a>
       </div>
@@ -33,6 +33,7 @@
 
 <script setup>
 import { t } from '../i18n/messages';
+import AppIcon from './AppIcon.vue';
 
 const currentYear = new Date().getFullYear();
 </script>

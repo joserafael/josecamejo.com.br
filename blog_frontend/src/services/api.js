@@ -204,4 +204,41 @@ export const api = {
   adminGetAnalytics(params = {}) {
     return request(`/admin/analytics${buildQuery(params)}`, { auth: true });
   },
+
+  // Admin: NFS-e Nacional (Indaiatuba/SP - IBGE 3520509)
+  adminListNfse(params = {}) {
+    return request(`/admin/nfse${buildQuery(params)}`, { auth: true });
+  },
+  adminGetNfse(id) {
+    return request(`/admin/nfse/${id}`, { auth: true });
+  },
+  adminCreateNfse(payload) {
+    return request('/admin/nfse', { method: 'POST', body: JSON.stringify(payload), auth: true });
+  },
+  adminResendNfse(id) {
+    return request(`/admin/nfse/${id}/reenviar`, { method: 'POST', auth: true });
+  },
+  adminCancelNfse(id, payload) {
+    return request(`/admin/nfse/${id}/cancelar`, { method: 'POST', body: JSON.stringify(payload), auth: true });
+  },
+  adminGetNfseParametros(cTribNac, params = {}) {
+    return request(`/admin/nfse/parametros/${encodeURIComponent(cTribNac)}${buildQuery(params)}`, { auth: true });
+  },
+
+  // Admin: NFS-e Clientes (Tomadores)
+  adminListNfseClientes(params = {}) {
+    return request(`/admin/nfse/clientes${buildQuery(params)}`, { auth: true });
+  },
+  adminGetNfseCliente(id) {
+    return request(`/admin/nfse/clientes/${id}`, { auth: true });
+  },
+  adminCreateNfseCliente(payload) {
+    return request('/admin/nfse/clientes', { method: 'POST', body: JSON.stringify(payload), auth: true });
+  },
+  adminUpdateNfseCliente(id, payload) {
+    return request(`/admin/nfse/clientes/${id}`, { method: 'PATCH', body: JSON.stringify(payload), auth: true });
+  },
+  adminDeleteNfseCliente(id) {
+    return request(`/admin/nfse/clientes/${id}`, { method: 'DELETE', auth: true });
+  },
 };

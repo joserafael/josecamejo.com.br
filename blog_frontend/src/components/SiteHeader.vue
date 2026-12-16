@@ -38,7 +38,7 @@
           :aria-label="`RSS Feed (${i18nState.locale.toUpperCase()})`"
           style="text-decoration: none"
         >
-          <i class="fas fa-rss"></i>
+          <AppIcon name="rss" />
         </a>
 
         <button
@@ -47,7 +47,7 @@
           :aria-label="themeState.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
           @click="toggleTheme"
         >
-          <i :class="themeState.theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon'"></i>
+          <AppIcon :name="themeState.theme === 'dark' ? 'sun' : 'moon'" />
         </button>
 
         <button
@@ -56,7 +56,7 @@
           aria-label="Toggle mobile menu"
           @click="menuOpen = !menuOpen"
         >
-          <i :class="menuOpen ? 'fas fa-times' : 'fas fa-bars'"></i>
+          <AppIcon :name="menuOpen ? 'times' : 'bars'" />
         </button>
       </div>
     </nav>
@@ -67,6 +67,7 @@
 import { computed, ref } from 'vue';
 import { i18nState, setLocale, t } from '../i18n/messages';
 import { themeState, toggleTheme } from '../composables/theme';
+import AppIcon from './AppIcon.vue';
 
 const menuOpen = ref(false);
 const rssUrl = computed(() => {

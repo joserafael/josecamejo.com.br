@@ -7,6 +7,7 @@ services:
       dockerfile: Dockerfile.php
     volumes:
       - ./blog_api:/var/www/html/blog_api # Mounts your CodeIgniter project in the subfolder
+      - ${NFSE_CERTS_HOST_DIR:-./docker/certs}:/var/www/certs:ro # Digital certificates mounted outside public/
     working_dir: /var/www/html/blog_api # Working directory inside the project subfolder
     environment:
       CI_ENVIRONMENT: development
@@ -33,6 +34,17 @@ services:
       email.mailType: html
       email.charset: utf-8
       email.SMTPCrypto: '' # No encryption for MailHog
+      # NFS-e Nacional (Indaiatuba/SP - IBGE 3520509)
+      NFSE_ENV: ${NFSE_ENV:-homologacao}
+      NFSE_CERT_PEM_PATH: ${NFSE_CERT_PEM_PATH:-/var/www/certs/nfse_cert.pem}
+      NFSE_KEY_PEM_PATH: ${NFSE_KEY_PEM_PATH:-/var/www/certs/nfse_key.pem}
+      NFSE_CNPJ: ${NFSE_CNPJ:-}
+      NFSE_IM: ${NFSE_IM:-}
+      NFSE_SERIE: ${NFSE_SERIE:-00001}
+      NFSE_OP_SIMP_NAC: ${NFSE_OP_SIMP_NAC:-3}
+      NFSE_REG_ESP_TRIB: ${NFSE_REG_ESP_TRIB:-0}
+      NFSE_SCHEMA_VERSION: ${NFSE_SCHEMA_VERSION:-1.01}
+      NFSE_VER_APLIC: ${NFSE_VER_APLIC:-BlogNfse_1.0}
     depends_on:
       db:
         condition: service_healthy

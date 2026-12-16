@@ -67,3 +67,17 @@
 #--------------------------------------------------------------------
 
 # logger.threshold = 4
+
+#--------------------------------------------------------------------
+# NFS-e NACIONAL (INDAIATUBA/SP - IBGE 3520509)
+#--------------------------------------------------------------------
+# NFSE_ENV = homologacao
+# NFSE_CERT_PEM_PATH = /var/www/certs/nfse_cert.pem
+# NFSE_KEY_PEM_PATH = /var/www/certs/nfse_key.pem
+# NFSE_CNPJ = 00000000000000
+# NFSE_IM = 000000
+# NFSE_SERIE = 00001
+# NFSE_OP_SIMP_NAC = 3
+# NFSE_REG_ESP_TRIB = 0
+# NFSE_SCHEMA_VERSION = 1.01
+# NFSE_VER_APLIC = BlogNfse_1.0

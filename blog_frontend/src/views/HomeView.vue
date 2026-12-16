@@ -12,11 +12,11 @@
           <p class="hero-subtitle">{{ t('passionate_about_technology') }}</p>
           <div class="hero-actions">
             <RouterLink to="/blog" class="btn btn-primary">
-              <i class="fas fa-book-open"></i>
+              <AppIcon name="book-open" />
               {{ t('blog') }}
             </RouterLink>
             <a href="#contact" class="btn btn-secondary">
-              <i class="fas fa-envelope"></i>
+              <AppIcon name="envelope" />
               {{ t('contact_me') }}
             </a>
           </div>
@@ -24,11 +24,22 @@
 
         <div class="hero-portrait-wrap">
           <div class="hero-portrait-frame">
-            <img
-              src="/images/profile.jpg"
-              alt="José Rafael Camejo"
-              class="hero-portrait"
-            />
+            <picture>
+              <source
+                type="image/webp"
+                srcset="/images/profile-420.webp 420w, /images/profile-560.webp 560w"
+                sizes="(max-width: 860px) 210px, 280px"
+              />
+              <img
+                src="/images/profile.jpg"
+                alt="José Rafael Camejo"
+                width="280"
+                height="280"
+                fetchpriority="high"
+                decoding="async"
+                class="hero-portrait"
+              />
+            </picture>
           </div>
         </div>
       </div>
@@ -79,9 +90,9 @@
         <div class="skills-grid">
           <div v-for="skill in skills" :key="skill.name" class="skill-card">
             <div class="skill-icon-box">
-              <i :class="skill.icon"></i>
+              <AppIcon :name="skill.icon" />
             </div>
-            <h4>{{ skill.name }}</h4>
+            <h3>{{ skill.name }}</h3>
             <p>{{ t(skill.descKey) }}</p>
           </div>
         </div>
@@ -100,9 +111,9 @@
         <div class="skills-grid">
           <div v-for="item in aiHighlights" :key="item.titleKey" class="skill-card">
             <div class="skill-icon-box">
-              <i :class="item.icon"></i>
+              <AppIcon :name="item.icon" />
             </div>
-            <h4>{{ t(item.titleKey) }}</h4>
+            <h3>{{ t(item.titleKey) }}</h3>
             <p>{{ t(item.descKey) }}</p>
             <div class="post-tags" style="margin-top: 14px; margin-bottom: 0">
               <span v-for="badge in item.badges" :key="badge" class="tag-pill">
@@ -123,7 +134,7 @@
             <h2 class="section-title">{{ t('latest_posts') }}</h2>
           </div>
           <RouterLink to="/blog" class="btn btn-secondary">
-            {{ t('view_all_posts') }} <i class="fas fa-arrow-right"></i>
+            {{ t('view_all_posts') }} <AppIcon name="arrow-right" />
           </RouterLink>
         </div>
 
@@ -148,10 +159,14 @@
               <div
                 v-if="post.excerpt"
                 class="post-excerpt"
-                v-html="renderMarkdown(post.excerpt)"
+                v-html="renderedExcerpts[post.id] || ''"
               ></div>
-              <RouterLink :to="`/blog/${post.slug}`" class="read-more-link">
-                {{ t('read_more') }} <i class="fas fa-arrow-right"></i>
+              <RouterLink
+                :to="`/blog/${post.slug}`"
+                class="read-more-link"
+                :aria-label="`${t('read_more')}: ${post.title}`"
+              >
+                {{ t('read_more') }} <AppIcon name="arrow-right" />
               </RouterLink>
             </div>
           </article>
@@ -183,10 +198,10 @@
                 rel="noopener noreferrer"
               >
                 <span class="social-item-left">
-                  <i :class="item.icon"></i>
+                  <AppIcon :name="item.icon" />
                   <span>{{ item.label }}</span>
                 </span>
-                <i class="fas fa-arrow-up-right-from-square"></i>
+                <AppIcon name="arrow-up-right-from-square" class="social-ext-icon" />
               </a>
             </div>
           </div>
@@ -201,38 +216,38 @@ import { onMounted, ref, watch } from 'vue';
 import { api } from '../services/api';
 import { i18nState, t } from '../i18n/messages';
 import { buildWebsiteJsonLd, updateSeoMeta } from '../utils/seo';
-import { renderMarkdown } from '../utils/markdown';
 import ContactForm from '../components/ContactForm.vue';
+import AppIcon from '../components/AppIcon.vue';
 
 const skills = [
-  { name: 'IA & LLMs (Gemini, OpenAI, Claude)', descKey: 'skill_ai_description', icon: 'fas fa-brain' },
-  { name: 'Agent Skills & MCP', descKey: 'skill_agent_skills_description', icon: 'fas fa-wand-magic-sparkles' },
-  { name: 'PHP (CodeIgniter, CakePHP, Laravel)', descKey: 'skill_php_description', icon: 'fab fa-php' },
-  { name: 'Ruby & Ruby on Rails', descKey: 'skill_ruby_description', icon: 'fas fa-gem' },
-  { name: 'Python (Django, Flask)', descKey: 'skill_python_description', icon: 'fab fa-python' },
-  { name: 'JavaScript (Vue.js, React, Node.js)', descKey: 'skill_javascript_description', icon: 'fab fa-vuejs' },
-  { name: 'APIs REST & Redis', descKey: 'skill_architecture_description', icon: 'fas fa-diagram-project' },
-  { name: 'MySQL & PostgreSQL', descKey: 'skill_database_description', icon: 'fas fa-database' },
-  { name: 'Docker & Containers', descKey: 'skill_docker_description', icon: 'fab fa-docker' },
-  { name: 'CI/CD & Cloud', descKey: 'skill_cicd_description', icon: 'fas fa-cloud' },
-  { name: 'Git & GitHub', descKey: 'skill_git_description', icon: 'fab fa-git-alt' },
+  { name: 'IA & LLMs (Gemini, OpenAI, Claude)', descKey: 'skill_ai_description', icon: 'brain' },
+  { name: 'Agent Skills & MCP', descKey: 'skill_agent_skills_description', icon: 'wand-magic-sparkles' },
+  { name: 'PHP (CodeIgniter, CakePHP, Laravel)', descKey: 'skill_php_description', icon: 'php' },
+  { name: 'Ruby & Ruby on Rails', descKey: 'skill_ruby_description', icon: 'gem' },
+  { name: 'Python (Django, Flask)', descKey: 'skill_python_description', icon: 'python' },
+  { name: 'JavaScript (Vue.js, React, Node.js)', descKey: 'skill_javascript_description', icon: 'vuejs' },
+  { name: 'APIs REST & Redis', descKey: 'skill_architecture_description', icon: 'diagram-project' },
+  { name: 'MySQL & PostgreSQL', descKey: 'skill_database_description', icon: 'database' },
+  { name: 'Docker & Containers', descKey: 'skill_docker_description', icon: 'docker' },
+  { name: 'CI/CD & Cloud', descKey: 'skill_cicd_description', icon: 'cloud' },
+  { name: 'Git & GitHub', descKey: 'skill_git_description', icon: 'git-alt' },
 ];
 
 const aiHighlights = [
   {
-    icon: 'fas fa-wand-magic-sparkles',
+    icon: 'wand-magic-sparkles',
     titleKey: 'ai_card_skills_title',
     descKey: 'ai_card_skills_desc',
     badges: ['SKILL.md', 'Rules', 'Workflows'],
   },
   {
-    icon: 'fas fa-plug',
+    icon: 'plug',
     titleKey: 'ai_card_mcp_title',
     descKey: 'ai_card_mcp_desc',
     badges: ['MCP', 'APIs', 'Postman', 'SQL'],
   },
   {
-    icon: 'fas fa-robot',
+    icon: 'robot',
     titleKey: 'ai_card_workflow_title',
     descKey: 'ai_card_workflow_desc',
     badges: ['Code Review', 'Tests', 'Docs'],
@@ -240,13 +255,14 @@ const aiHighlights = [
 ];
 
 const socials = [
-  { label: 'GitHub', url: 'https://github.com/joserafael', icon: 'fab fa-github' },
-  { label: 'LinkedIn', url: 'https://www.linkedin.com/in/jose-rafael-camejo/', icon: 'fab fa-linkedin' },
-  { label: 'Bluesky', url: 'https://bsky.app/profile/josecamejo.com.br', icon: 'fa-brands fa-bluesky' },
-  { label: 'X (Twitter)', url: 'https://www.x.com/joserafael', icon: 'fab fa-twitter' },
+  { label: 'GitHub', url: 'https://github.com/joserafael', icon: 'github' },
+  { label: 'LinkedIn', url: 'https://www.linkedin.com/in/jose-rafael-camejo/', icon: 'linkedin' },
+  { label: 'Bluesky', url: 'https://bsky.app/profile/josecamejo.com.br', icon: 'bluesky' },
+  { label: 'X (Twitter)', url: 'https://www.x.com/joserafael', icon: 'twitter' },
 ];
 
 const latestPosts = ref([]);
+const renderedExcerpts = ref({});
 
 function formatDate(dateStr) {
   if (!dateStr) return '';
@@ -262,9 +278,23 @@ function formatDate(dateStr) {
 async function loadLatestPosts() {
   try {
     const res = await api.getPosts({ per_page: 3, language: i18nState.locale });
-    latestPosts.value = res.data || [];
+    const posts = res.data || [];
+    latestPosts.value = posts;
+    if (posts.some((post) => post.excerpt)) {
+      const { renderMarkdown } = await import('../utils/markdown');
+      const map = {};
+      for (const post of posts) {
+        if (post.excerpt) {
+          map[post.id] = renderMarkdown(post.excerpt);
+        }
+      }
+      renderedExcerpts.value = map;
+    } else {
+      renderedExcerpts.value = {};
+    }
   } catch {
     latestPosts.value = [];
+    renderedExcerpts.value = {};
   }
 }
 

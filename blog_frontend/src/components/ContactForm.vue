@@ -1,12 +1,12 @@
 <template>
   <div class="card-surface">
     <div v-if="successMessage" class="alert alert-success">
-      <i class="fas fa-check-circle"></i>
+      <AppIcon name="check-circle" />
       <span>{{ successMessage }}</span>
     </div>
 
     <div v-if="remainingSeconds > 0" class="alert alert-info">
-      <i class="fas fa-hourglass-half"></i>
+      <AppIcon name="hourglass-half" />
       <span>
         {{ t('contact_cooldown_notice') }}
         <strong style="font-family: var(--font-mono)">{{ formattedCountdown }}</strong>
@@ -15,7 +15,7 @@
     </div>
 
     <div v-if="generalError" class="alert alert-error">
-      <i class="fas fa-exclamation-circle"></i>
+      <AppIcon name="exclamation-circle" />
       <span>{{ generalError }}</span>
     </div>
 
@@ -70,7 +70,7 @@
 
       <div>
         <button type="submit" class="btn btn-primary" :disabled="submitting || isLocked">
-          <i class="fas fa-paper-plane"></i>
+          <AppIcon name="paper-plane" />
           <span v-if="isLocked">{{ formattedCountdown }}</span>
           <span v-else>{{ submitting ? t('sending') : t('send_message') }}</span>
         </button>
@@ -84,6 +84,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { api } from '../services/api';
 import { t } from '../i18n/messages';
 import MathCaptchaField from './MathCaptchaField.vue';
+import AppIcon from './AppIcon.vue';
 
 const COOLDOWN_STORAGE_KEY = 'blog_contact_cooldown_until';
 const DEFAULT_COOLDOWN_SECONDS = 1800; // 30 minutes

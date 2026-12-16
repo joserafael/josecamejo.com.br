@@ -26,7 +26,8 @@ RUN install-php-extensions \
     exif \
     pcntl \
     bcmath \
-    redis-6.4.0RC1
+    redis-6.4.0RC1 \
+    && php -r 'foreach (["dom","curl","zlib","openssl"] as $ext) { if (!extension_loaded($ext)) { fwrite(STDERR, "Missing required PHP extension: {$ext}\n"); exit(1); } }'
 
 # Install Composer globally
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer

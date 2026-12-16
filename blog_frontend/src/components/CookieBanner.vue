@@ -2,7 +2,7 @@
   <div v-if="visible" class="cookie-banner" role="dialog" aria-live="polite" aria-label="Cookie consent">
     <div class="cookie-banner-inner">
       <div class="cookie-banner-text">
-        <i class="fas fa-cookie-bite cookie-icon"></i>
+        <AppIcon name="cookie-bite" class="cookie-icon" />
         <p>
           {{ t('cookie_banner_text') }}
           <RouterLink to="/privacy-policy" class="cookie-link">
@@ -25,6 +25,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue';
 import { t } from '../i18n/messages';
+import AppIcon from './AppIcon.vue';
 
 const STORAGE_KEY = 'blog_cookie_consent';
 const visible = ref(false);

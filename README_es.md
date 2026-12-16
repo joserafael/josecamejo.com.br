@@ -17,6 +17,11 @@ Portafolio personal, blog multilingüe (`PT`, `EN`, `ES`) y panel de administrac
   - Cuando un correo ya cuenta con **2 comentarios aprobados**, los comentarios siguientes se publican automáticamente (`status: approved`).
 - **Control Antispam en Contacto (30 minutos)**: bloquea envíos repetidos desde la misma IP (vía Redis/caché) o el mismo correo durante **30 minutos** (`HTTP 429 Too Many Requests`).
 - **Respuestas por Correo**: al responder mensajes desde el panel administrativo se envía un correo vía SMTP (capturado localmente en MailHog).
+- **Módulo Privado de NFS-e Nacional (Indaiatuba/SP — IBGE `3520509`)**:
+  - Reserva atómica de numeración `(ambiente, serie, numero_dps)` en MySQL (`nfse_emissoes`) antes de firmar y transmitir, permitiendo reenvíos idempotentes sin quemar numeración ante timeouts o HTTP 5xx.
+  - Generación de XML `<DPS>` compacto (`DOMDocument`, `http://www.sped.fazenda.gov.br/nfse`, `Id` de 45 caracteres, zona `-03:00`) y firma XMLDSig (`enveloped` + `EXC_C14N` + `RSA-SHA256` con `robrichards/xmlseclibs`).
+  - Cliente cURL con mTLS (`SefinClient`) para Sefin Nacional (`POST /nfse`, cancelación `e101101` en `POST /nfse/{chaveAcesso}/eventos`) y consulta de parámetros municipales de Indaiatuba (`3520509`) en ADN.
+  - **CRUD de Clientes / Tomadores** (`nfse_clientes`, `/api/v1/admin/nfse/clientes`) vinculado opcionalmente a cada emisión, además de la interfaz `NfseDanfseRendererInterface` lista para acoplar generación de PDF (`dompdf`/`mpdf`).
 - **Colección Postman**: documentación lista para importar en `blog_api/docs/blog_api.postman_collection.json`.
 
 ### Frontend (`blog_frontend/` — Vue 3 + Vite + Vue Router)
@@ -31,6 +36,7 @@ Portafolio personal, blog multilingüe (`PT`, `EN`, `ES`) y panel de administrac
   - Biblioteca Multimedia (carga multipart de imágenes y videos con copia rápida de URL)
   - Moderación de Comentarios (`aprobar`, `rechazar`, `eliminar`)
   - Bandeja de Mensajes de Contacto con respuesta por correo electrónico
+  - **NFS-e Indaiatuba (`/admin/nfse`)**: formulario de emisión de DPS con buscador/autocompletado de clientes guardados, **CRUD de Clientes (Tomadores)**, consulta de parámetros municipales (`3520509`), reenvio idempotente, cancelación con confirmación (`e101101`) e inspector de XML firmado / retorno JSON
   - **Mi Cuenta (`/admin/account`)** para cambiar nombre, correo y contraseña
 
 ---
@@ -44,11 +50,11 @@ Portafolio personal, blog multilingüe (`PT`, `EN`, `ES`) y panel de administrac
 │   │   ├── Controllers/Api/  # Controladores públicos, Auth y Admin
 │   │   ├── Database/         # Migraciones y BlogSeeder
 │   │   ├── Filters/          # TokenAuthFilter y AdminFilter
-│   │   ├── Libraries/        # TokenAuth y MathChallenge
-│   │   └── Models/           # Modelos del dominio
+│   │   ├── Libraries/        # TokenAuth, MathChallenge y Nfse/ (DpsBuilder, XmlSigner, SefinClient, NfseService)
+│   │   └── Models/           # Modelos del dominio (Blog, Users, NfseEmissaoModel, NfseClienteModel)
 │   └── docs/                 # Colección Postman v2.1
 ├── blog_frontend/            # SPA Vue 3 + Vite (Sitio Público + Admin)
-├── docker/                   # Configuración de Nginx
+├── docker/                   # Configuración de Nginx y carpeta local certs/ (ignorada en Git)
 ├── Dockerfile.php            # Imagen PHP-FPM
 └── docker-compose.yml        # Orquestación completa de contenedores
 ```
@@ -98,6 +104,37 @@ Portafolio personal, blog multilingüe (`PT`, `EN`, `ES`) y panel de administrac
 Importa `blog_api/docs/blog_api.postman_collection.json` en Postman:
 - La variable `{{base_url}}` apunta por defecto a `http://localhost:8080/api/v1`.
 - Al ejecutar **Auth > Login**, el Bearer token se guarda automáticamente en `{{token}}` para todas las peticiones de **Admin**.
+
+---
+
+## Módulo NFS-e Nacional (Indaiatuba/SP — IBGE `3520509`)
+
+La pantalla `/admin/nfse` y todos los endpoints `/api/v1/admin/nfse/*` están protegidos por `TokenAuthFilter` + `AdminFilter` (`is_admin = 1`).
+
+1. **Configura `.env`** (copia desde `.env.example`; nunca subas `.env` ni certificados a Git):
+   ```bash
+   cp .env.example .env
+   ```
+   Define `NFSE_ENV` (`homologacao` por defecto o `producao`), `NFSE_CNPJ`, `NFSE_IM` (opcional), `NFSE_SERIE`, `NFSE_OP_SIMP_NAC`, `NFSE_REG_ESP_TRIB` y `NFSE_SCHEMA_VERSION` (`1.01` o `1.02`).
+
+2. **Coloca los certificados A1 ICP-Brasil en formato PEM fuera de `public/`** (`docker/certs/` está en `.gitignore` y se monta en modo solo lectura en `/var/www/certs`):
+   ```bash
+   openssl pkcs12 -in tu_certificado.pfx -clcerts -nokeys -out docker/certs/nfse_cert.pem
+   openssl pkcs12 -in tu_certificado.pfx -nocerts -nodes -out docker/certs/nfse_key.pem
+   chmod 600 docker/certs/nfse_key.pem
+   ```
+
+3. **Recrea el contenedor `app` para cargar el `.env` y los certificados:**
+   ```bash
+   docker compose up -d app
+   ```
+
+### Endpoints Administrativos Principales
+- `GET /api/v1/admin/nfse` · `GET /api/v1/admin/nfse/:id` · `POST /api/v1/admin/nfse`
+- `POST /api/v1/admin/nfse/:id/reenviar` (reenvío idempotente conservando el mismo `dps_id`)
+- `POST /api/v1/admin/nfse/:id/cancelar` (registra evento de cancelación `e101101`)
+- `GET /api/v1/admin/nfse/parametros/:cTribNac` (consulta parámetros de Indaiatuba `3520509` en ADN)
+- `GET|POST /api/v1/admin/nfse/clientes` · `GET|PUT|PATCH|DELETE /api/v1/admin/nfse/clientes/:id`
 
 ---
 

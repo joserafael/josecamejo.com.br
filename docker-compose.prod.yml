@@ -52,8 +52,20 @@ services:
       email.SMTPCrypto: ${SMTP_CRYPTO:-tls}
       email.mailType: html
       email.charset: utf-8
+      # NFS-e Nacional (Indaiatuba/SP - IBGE 3520509)
+      NFSE_ENV: ${NFSE_ENV:-homologacao}
+      NFSE_CERT_PEM_PATH: ${NFSE_CERT_PEM_PATH:-/var/www/certs/nfse_cert.pem}
+      NFSE_KEY_PEM_PATH: ${NFSE_KEY_PEM_PATH:-/var/www/certs/nfse_key.pem}
+      NFSE_CNPJ: ${NFSE_CNPJ:-}
+      NFSE_IM: ${NFSE_IM:-}
+      NFSE_SERIE: ${NFSE_SERIE:-00001}
+      NFSE_OP_SIMP_NAC: ${NFSE_OP_SIMP_NAC:-3}
+      NFSE_REG_ESP_TRIB: ${NFSE_REG_ESP_TRIB:-0}
+      NFSE_SCHEMA_VERSION: ${NFSE_SCHEMA_VERSION:-1.01}
+      NFSE_VER_APLIC: ${NFSE_VER_APLIC:-BlogNfse_1.0}
     volumes:
       - uploads_data:/var/www/html/blog_api/public/uploads
+      - ${NFSE_CERTS_HOST_DIR:-./docker/certs}:/var/www/certs:ro
     healthcheck:
       test: ["CMD-SHELL", "nc -z 127.0.0.1 9000 || exit 1"]
       interval: 15s

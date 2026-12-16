@@ -527,6 +527,7 @@ a {
   margin-bottom: 16px;
 }
 
+.skill-card h3,
 .skill-card h4 {
   font-size: 1.02rem;
   font-weight: 700;
@@ -861,6 +862,15 @@ a {
   gap: 12px;
 }
 
+.app-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  flex-shrink: 0;
+}
+
+.social-item .social-ext-icon,
 .social-item i.fa-arrow-up-right-from-square {
   font-size: 0.78rem;
   color: var(--text-faint);

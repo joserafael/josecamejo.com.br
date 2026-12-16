@@ -74,6 +74,13 @@
             </span>
           </RouterLink>
 
+          <RouterLink to="/admin/nfse" class="admin-nav-link">
+            <span class="admin-nav-link-left">
+              <i class="fas fa-file-invoice-dollar"></i>
+              <span>{{ t('nfse_nav') }}</span>
+            </span>
+          </RouterLink>
+
           <RouterLink to="/admin/account" class="admin-nav-link">
             <span class="admin-nav-link-left">
               <i class="fas fa-user-shield"></i>
@@ -118,6 +125,18 @@
         </div>
 
         <div style="display: flex; align-items: center; gap: 10px">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button
+              v-for="lang in ['pt', 'en', 'es']"
+              :key="lang"
+              type="button"
+              class="lang-btn"
+              :class="{ active: i18nState.locale === lang }"
+              @click="setLocale(lang)"
+            >
+              {{ lang.toUpperCase() }}
+            </button>
+          </div>
           <RouterLink to="/admin/posts" class="btn btn-primary btn-sm">
             <i class="fas fa-plus"></i> Novo Post
           </RouterLink>
@@ -139,6 +158,7 @@ import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { authState, logoutAdmin } from '../../composables/auth';
 import { themeState, toggleTheme } from '../../composables/theme';
+import { i18nState, setLocale, t } from '../../i18n/messages';
 
 const route = useRoute();
 const router = useRouter();
