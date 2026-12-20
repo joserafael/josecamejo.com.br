@@ -42,12 +42,13 @@
               <th>Idioma</th>
               <th>Status</th>
               <th>Views</th>
+              <th>Shares</th>
               <th>Ações</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="!posts.length">
-              <td colspan="6" style="text-align: center; color: var(--text-muted)">
+              <td colspan="7" style="text-align: center; color: var(--text-muted)">
                 Nenhum post encontrado.
               </td>
             </tr>
@@ -66,6 +67,7 @@
                 </span>
               </td>
               <td style="font-family: var(--font-mono)">{{ post.views_count }}</td>
+              <td style="font-family: var(--font-mono)">{{ post.shares_count ?? 0 }}</td>
               <td>
                 <div class="action-group">
                   <button class="btn btn-secondary btn-sm" @click="openEdit(post.id)">Editar</button>

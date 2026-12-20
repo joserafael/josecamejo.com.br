@@ -33,11 +33,11 @@
           </select>
         </div>
 
-        <p v-if="loading" style="text-align: center; color: var(--text-muted); padding: 48px 0">
+        <p v-if="loading" class="empty-state-copy">
           {{ t('loading') }}
         </p>
 
-        <p v-else-if="!posts.length" style="text-align: center; color: var(--text-muted); padding: 48px 0">
+        <p v-else-if="!posts.length" class="empty-state-copy">
           {{ t('no_posts_found') }}
         </p>
 

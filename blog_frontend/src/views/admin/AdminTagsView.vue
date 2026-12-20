@@ -74,7 +74,7 @@
                       width: '12px',
                       height: '12px',
                       borderRadius: '50%',
-                      background: tag.color || '#10b981',
+                      background: tag.color || 'var(--accent)',
                       display: 'inline-block',
                     }"
                   ></span>
@@ -103,11 +103,11 @@ import { api } from '../../services/api';
 
 const tags = ref([]);
 const editingId = ref(null);
-const form = reactive({ name: '', language: 'pt', color: '#10b981', description: '' });
+const form = reactive({ name: '', language: 'pt', color: '#0d9488', description: '' });
 
 function resetForm() {
   editingId.value = null;
-  Object.assign(form, { name: '', language: 'pt', color: '#10b981', description: '' });
+  Object.assign(form, { name: '', language: 'pt', color: '#0d9488', description: '' });
 }
 
 function editTag(tag) {
@@ -115,7 +115,7 @@ function editTag(tag) {
   Object.assign(form, {
     name: tag.name,
     language: tag.language,
-    color: tag.color || '#10b981',
+    color: tag.color || '#0d9488',
     description: tag.description || '',
   });
 }

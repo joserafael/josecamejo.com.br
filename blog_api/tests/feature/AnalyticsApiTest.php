@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Database\Seeds\BlogSeeder;
+use App\Models\BlogPostShareModel;
 use App\Models\SiteVisitModel;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
@@ -186,5 +187,55 @@ final class AnalyticsApiTest extends CIUnitTestCase
         $this->assertSame(1, $todayData['timeline'][10]['visits']);
         $this->assertSame(1, $todayData['timeline'][12]['visits']);
         $this->assertSame(2, $todayData['summary']['total_visits']);
+    }
+
+    public function testAdminAnalyticsIncludesPostSharesFilteredByDateRange(): void
+    {
+        $shareModel    = new BlogPostShareModel();
+        $today         = date('Y-m-d');
+        $prevMonthDate = date('Y-m-d', strtotime('-45 days'));
+
+        $shareModel->insertBatch([
+            [
+                'blog_post_id' => 1,
+                'ip_hash'      => 'share-hash-1',
+                'created_at'   => $today . ' 10:15:00',
+            ],
+            [
+                'blog_post_id' => 1,
+                'ip_hash'      => 'share-hash-2',
+                'created_at'   => $today . ' 11:30:00',
+            ],
+            [
+                'blog_post_id' => 1,
+                'ip_hash'      => 'share-hash-3',
+                'created_at'   => $prevMonthDate . ' 09:00:00',
+            ],
+        ]);
+        db_connect()->table('blog_posts')->where('id', 1)->update(['shares_count' => 3]);
+
+        $token = $this->loginAsAdmin();
+
+        // Last 7 days -> only today's 2 shares
+        $daysRes = $this->withHeaders(['Authorization' => "Bearer {$token}"])
+            ->get('/api/v1/admin/analytics?mode=days&days=7');
+        $daysRes->assertStatus(200);
+        $daysData = json_decode($daysRes->getJSON(), true)['data'];
+
+        $this->assertSame(2, $daysData['summary']['total_shares']);
+        $this->assertSame('Welcome to My Personal Blog', $daysData['summary']['top_shared_post']);
+        $this->assertCount(1, $daysData['top_shared_posts']);
+        $this->assertSame(2, $daysData['top_shared_posts'][0]['shares']);
+        $this->assertSame(3, $daysData['top_shared_posts'][0]['all_time_shares']);
+        $this->assertSame(100.0, (float) $daysData['top_shared_posts'][0]['percentage']);
+
+        // Last 6 months -> all 3 shares
+        $monthsRes = $this->withHeaders(['Authorization' => "Bearer {$token}"])
+            ->get('/api/v1/admin/analytics?mode=months&months=6');
+        $monthsRes->assertStatus(200);
+        $monthsData = json_decode($monthsRes->getJSON(), true)['data'];
+
+        $this->assertSame(3, $monthsData['summary']['total_shares']);
+        $this->assertSame(3, $monthsData['top_shared_posts'][0]['shares']);
     }
 }

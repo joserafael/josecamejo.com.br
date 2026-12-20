@@ -9,7 +9,7 @@
       <AppIcon name="hourglass-half" />
       <span>
         {{ t('contact_cooldown_notice') }}
-        <strong style="font-family: var(--font-mono)">{{ formattedCountdown }}</strong>
+        <strong class="mono-text">{{ formattedCountdown }}</strong>
         {{ t('contact_cooldown_suffix') }}
       </span>
     </div>

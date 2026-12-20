@@ -4,11 +4,11 @@
       <AppIcon name="arrow-left" /> {{ t('back_to_blog') }}
     </RouterLink>
 
-    <p v-if="loading" style="text-align: center; color: var(--text-muted); padding: 60px 0">
+    <p v-if="loading" class="empty-state-copy">
       {{ t('loading') }}
     </p>
 
-    <p v-else-if="!post" style="text-align: center; color: var(--text-muted); padding: 60px 0">
+    <p v-else-if="!post" class="empty-state-copy">
       {{ t('no_posts_found') }}
     </p>
 
@@ -24,10 +24,16 @@
 
         <h1>{{ post.title }}</h1>
 
-        <div v-if="post.tags && post.tags.length" class="post-tags">
-          <span v-for="tag in post.tags" :key="tag.id" class="tag-pill">
-            #{{ tag.name }}
-          </span>
+        <div class="post-header-actions">
+          <div v-if="post.tags && post.tags.length" class="post-tags">
+            <span v-for="tag in post.tags" :key="tag.id" class="tag-pill">
+              #{{ tag.name }}
+            </span>
+          </div>
+          <SharePostButton
+            :post="post"
+            @shared="handlePostShared"
+          />
         </div>
 
         <img
@@ -39,6 +45,13 @@
         />
 
         <div class="post-body" v-html="renderedContent"></div>
+
+        <div class="post-footer-share">
+          <SharePostButton
+            :post="post"
+            @shared="handlePostShared"
+          />
+        </div>
       </article>
 
       <section class="comments-card">
@@ -47,7 +60,7 @@
           {{ t('comments') }} ({{ countComments(comments) }})
         </h2>
 
-        <p v-if="!comments.length" style="color: var(--text-muted); margin-bottom: 16px">
+        <p v-if="!comments.length" class="comments-empty">
           {{ t('no_comments') }}
         </p>
 
@@ -68,7 +81,7 @@
           @submitted="handleCommentSubmitted"
         />
 
-        <p v-else style="color: var(--text-muted); margin-top: 20px">
+        <p v-else class="comments-closed">
           {{ t('comments_disabled') }}
         </p>
       </section>
@@ -86,6 +99,7 @@ import { buildBlogPostJsonLd, updateSeoMeta } from '../utils/seo';
 import CommentItem from '../components/CommentItem.vue';
 import CommentForm from '../components/CommentForm.vue';
 import AppIcon from '../components/AppIcon.vue';
+import SharePostButton from '../components/SharePostButton.vue';
 
 const route = useRoute();
 const post = ref(null);
@@ -156,6 +170,12 @@ async function handleCommentSubmitted(res) {
   if (res.auto_approved && post.value) {
     const updated = await api.getPostComments(post.value.slug);
     comments.value = updated.data || [];
+  }
+}
+
+function handlePostShared(count) {
+  if (post.value) {
+    post.value.shares_count = count;
   }
 }
 

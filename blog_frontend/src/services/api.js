@@ -56,6 +56,11 @@ export const api = {
   getPost(slug) {
     return request(`/posts/${encodeURIComponent(slug)}`);
   },
+  sharePost(slug) {
+    return request(`/posts/${encodeURIComponent(slug)}/share`, {
+      method: 'POST',
+    });
+  },
   getPostComments(slug) {
     return request(`/posts/${encodeURIComponent(slug)}/comments`);
   },

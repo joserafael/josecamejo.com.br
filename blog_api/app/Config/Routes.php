@@ -30,6 +30,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api'], static function
     $routes->get('posts', 'PostController::index');
     $routes->get('posts/(:segment)/comments', 'PostController::comments/$1');
     $routes->post('posts/(:segment)/comments', 'PostController::storeComment/$1');
+    $routes->post('posts/(:segment)/share', 'PostController::share/$1');
     $routes->get('posts/(:segment)', 'PostController::show/$1');
 
     $routes->get('categories', 'CategoryController::index');

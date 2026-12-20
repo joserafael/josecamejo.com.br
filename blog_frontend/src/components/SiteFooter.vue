@@ -2,26 +2,15 @@
   <footer class="footer">
     <div class="container footer-inner">
       <span>&copy; {{ currentYear }} José Rafael Camejo. {{ t('all_rights_reserved') }}</span>
-      <div style="display: inline-flex; align-items: center; gap: 18px; flex-wrap: wrap">
-        <RouterLink
-          to="/privacy-policy"
-          style="font-size: 0.84rem; text-decoration: none; color: var(--text-muted)"
-        >
+      <div class="footer-links">
+        <RouterLink to="/privacy-policy" class="footer-link">
           {{ t('privacy_policy') }}
         </RouterLink>
         <a
           href="https://github.com/joserafael/josecamejo.com.br"
           target="_blank"
           rel="noopener noreferrer"
-          style="
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            font-family: var(--font-mono);
-            font-size: 0.8rem;
-            text-decoration: none;
-            color: var(--text-muted);
-          "
+          class="footer-link mono-text stack-row"
         >
           <AppIcon name="github" />
           <span>joserafael/josecamejo.com.br</span>

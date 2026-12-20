@@ -1,11 +1,11 @@
 <template>
-  <div class="article-shell" style="text-align: center; padding: 80px 20px">
+  <div class="article-shell not-found-shell">
     <span class="section-kicker">404</span>
-    <h1 style="margin: 12px 0 16px">Page Not Found</h1>
-    <p style="color: var(--text-muted); margin-bottom: 28px">
+    <h1>Page Not Found</h1>
+    <p>
       {{ t('no_posts_found') }}
     </p>
-    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap">
+    <div class="not-found-actions">
       <RouterLink to="/" class="btn btn-primary">{{ t('home') }}</RouterLink>
       <RouterLink to="/blog" class="btn btn-secondary">{{ t('blog') }}</RouterLink>
     </div>

@@ -33,10 +33,9 @@
           :href="rssUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="theme-toggle"
+          class="theme-toggle no-underline"
           :title="`RSS (${i18nState.locale.toUpperCase()})`"
           :aria-label="`RSS Feed (${i18nState.locale.toUpperCase()})`"
-          style="text-decoration: none"
         >
           <AppIcon name="rss" />
         </a>

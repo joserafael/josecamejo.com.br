@@ -27,6 +27,7 @@ class BlogPostModel extends Model
         'is_featured',
         'allow_comments',
         'views_count',
+        'shares_count',
         'sort_order',
         'published_at',
         'blog_category_id',

@@ -2,9 +2,11 @@
 
 namespace App\Controllers\Api;
 
+use App\Libraries\GeoIpResolver;
 use App\Libraries\MathChallenge;
 use App\Models\BlogCommentModel;
 use App\Models\BlogPostModel;
+use App\Models\BlogPostShareModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class PostController extends BaseApiController
@@ -106,6 +108,42 @@ class PostController extends BaseApiController
         $hydrated['comments'] = (new BlogCommentModel())->getApprovedTreeForPost((int) $post['id']);
 
         return $this->respond(['data' => $hydrated]);
+    }
+
+    public function share(string $slug): ResponseInterface
+    {
+        $model = new BlogPostModel();
+        $post  = $model->where('slug', $slug)
+            ->where('status', 'published')
+            ->first();
+
+        if (! $post) {
+            return $this->failNotFound('Post not found.');
+        }
+
+        $db = db_connect();
+        $db->table('blog_posts')
+            ->where('id', $post['id'])
+            ->set('shares_count', 'shares_count + 1', false)
+            ->update();
+
+        $clientIp = GeoIpResolver::extractClientIp($this->request);
+        (new BlogPostShareModel())->insert([
+            'blog_post_id' => (int) $post['id'],
+            'ip_hash'      => GeoIpResolver::hashIp($clientIp),
+            'created_at'   => date('Y-m-d H:i:s'),
+        ]);
+
+        $freshRow    = $db->table('blog_posts')->select('shares_count')->where('id', $post['id'])->get()->getRowArray();
+        $sharesCount = (int) ($freshRow['shares_count'] ?? ((int) ($post['shares_count'] ?? 0) + 1));
+
+        return $this->respondCreated([
+            'data' => [
+                'post_id'      => (int) $post['id'],
+                'slug'         => (string) $post['slug'],
+                'shares_count' => $sharesCount,
+            ],
+        ]);
     }
 
     public function comments(string $slug): ResponseInterface

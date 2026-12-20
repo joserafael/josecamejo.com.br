@@ -15,8 +15,10 @@ const mockResponse = {
     summary: {
       total_visits: 15,
       unique_visitors: 10,
+      total_shares: 7,
       top_country: 'Brazil',
       top_source: 'Google',
+      top_shared_post: 'Welcome',
     },
     timeline: [
       { label: '2026-12-01', visits: 5, unique_visitors: 4 },
@@ -28,6 +30,17 @@ const mockResponse = {
     operating_systems: [{ name: 'macOS', visits: 8, percentage: 53.3 }],
     sources: [{ name: 'Google', visits: 10, percentage: 66.7 }],
     top_pages: [{ path: '/blog/welcome', title: 'Welcome', visits: 10 }],
+    top_shared_posts: [
+      {
+        post_id: 1,
+        title: 'Welcome Post Shared',
+        slug: 'welcome',
+        path: '/blog/welcome',
+        shares: 7,
+        all_time_shares: 12,
+        percentage: 100,
+      },
+    ],
   },
 };
 
@@ -50,6 +63,9 @@ describe('AnalyticsPanel', () => {
     expect(wrapper.text()).toContain('macOS');
     expect(wrapper.text()).toContain('Google');
     expect(wrapper.text()).toContain('Welcome');
+    expect(wrapper.text()).toContain('Compartilhamentos');
+    expect(wrapper.text()).toContain('Posts Mais Compartilhados');
+    expect(wrapper.text()).toContain('Welcome Post Shared');
   });
 
   it('switches between days and month filters', async () => {

@@ -60,11 +60,12 @@
               <th>Categoria</th>
               <th>Status</th>
               <th>Views</th>
+              <th>Shares</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="!recentPosts.length">
-              <td colspan="4" style="color: var(--text-muted); text-align: center">
+              <td colspan="5" style="color: var(--text-muted); text-align: center">
                 Nenhum post encontrado.
               </td>
             </tr>
@@ -77,6 +78,7 @@
                 </span>
               </td>
               <td style="font-family: var(--font-mono)">{{ post.views_count }}</td>
+              <td style="font-family: var(--font-mono)">{{ post.shares_count ?? 0 }}</td>
             </tr>
           </tbody>
         </table>

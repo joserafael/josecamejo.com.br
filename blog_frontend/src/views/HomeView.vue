@@ -61,9 +61,9 @@
 
           <div class="code-card" aria-label="Developer profile snippet">
             <div class="code-card-bar">
-              <span class="code-dot red"></span>
-              <span class="code-dot yellow"></span>
-              <span class="code-dot green"></span>
+              <span class="code-dot teal"></span>
+              <span class="code-dot slate"></span>
+              <span class="code-dot muted"></span>
               <span class="code-card-title">profile.json</span>
             </div>
             <pre><code><span class="tok-punc">{</span>
@@ -115,7 +115,7 @@
             </div>
             <h3>{{ t(item.titleKey) }}</h3>
             <p>{{ t(item.descKey) }}</p>
-            <div class="post-tags" style="margin-top: 14px; margin-bottom: 0">
+            <div class="post-tags home-post-tags">
               <span v-for="badge in item.badges" :key="badge" class="tag-pill">
                 {{ badge }}
               </span>
@@ -187,7 +187,7 @@
           <ContactForm />
 
           <div class="card-surface">
-            <h3 style="font-size: 1.1rem; font-weight: 700">{{ t('other_contact_methods') }}</h3>
+            <h3 class="contact-alt-title">{{ t('other_contact_methods') }}</h3>
             <div class="social-list">
               <a
                 v-for="item in socials"

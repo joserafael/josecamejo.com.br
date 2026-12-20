@@ -125,14 +125,52 @@ class AnalyticsController extends BaseApiController
             'visits' => (int) $row['visits'],
         ], $topPagesRaw);
 
+        // Post Shares (filtered by selected date range)
+        $sharesSummaryRow = $db->table('blog_post_shares')
+            ->select('COUNT(*) AS total_shares', false)
+            ->where('created_at >=', $fromSql)
+            ->where('created_at <=', $toSql)
+            ->get()
+            ->getRowArray();
+
+        $totalShares = (int) ($sharesSummaryRow['total_shares'] ?? 0);
+
+        $topSharedRaw = $db->table('blog_post_shares')
+            ->select('blog_post_shares.blog_post_id AS post_id, blog_posts.title, blog_posts.slug, blog_posts.shares_count AS all_time_shares, COUNT(*) AS shares', false)
+            ->join('blog_posts', 'blog_posts.id = blog_post_shares.blog_post_id', 'inner')
+            ->where('blog_post_shares.created_at >=', $fromSql)
+            ->where('blog_post_shares.created_at <=', $toSql)
+            ->groupBy(['blog_post_shares.blog_post_id', 'blog_posts.title', 'blog_posts.slug', 'blog_posts.shares_count'])
+            ->orderBy('shares', 'DESC')
+            ->orderBy('blog_posts.shares_count', 'DESC')
+            ->limit(10)
+            ->get()
+            ->getResultArray();
+
+        $topSharedPosts = array_map(static function (array $row) use ($totalShares): array {
+            $shares = (int) ($row['shares'] ?? 0);
+
+            return [
+                'post_id'         => (int) $row['post_id'],
+                'title'           => (string) $row['title'],
+                'slug'            => (string) $row['slug'],
+                'path'            => '/blog/' . $row['slug'],
+                'shares'          => $shares,
+                'all_time_shares' => (int) ($row['all_time_shares'] ?? $shares),
+                'percentage'      => $totalShares > 0 ? round(($shares / $totalShares) * 100, 1) : 0.0,
+            ];
+        }, $topSharedRaw);
+
         return $this->respond([
             'data' => [
                 'range' => $range,
                 'summary' => [
                     'total_visits'    => $totalVisits,
                     'unique_visitors' => $uniqueVisitors,
+                    'total_shares'    => $totalShares,
                     'top_country'     => $countries[0]['name'] ?? null,
                     'top_source'      => $sources[0]['name'] ?? null,
+                    'top_shared_post' => $topSharedPosts[0]['title'] ?? null,
                 ],
                 'timeline'          => $timeline,
                 'countries'         => $countries,
@@ -141,6 +179,7 @@ class AnalyticsController extends BaseApiController
                 'operating_systems' => $operatingSystems,
                 'sources'           => $sources,
                 'top_pages'         => $topPages,
+                'top_shared_posts'  => $topSharedPosts,
             ],
         ]);
     }

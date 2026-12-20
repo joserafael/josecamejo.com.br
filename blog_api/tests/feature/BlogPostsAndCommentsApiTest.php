@@ -52,7 +52,30 @@ final class BlogPostsAndCommentsApiTest extends CIUnitTestCase
         $show->assertStatus(200);
         $showJson = json_decode($show->getJSON(), true);
         $this->assertSame(1, $showJson['data']['views_count']);
+        $this->assertSame(0, (int) $showJson['data']['shares_count']);
         $this->assertNotEmpty($showJson['data']['tags']);
+    }
+
+    public function testSharePostIncrementsCounterAndStoresShareEvent(): void
+    {
+        $first = $this->post('/api/v1/posts/welcome-to-my-blog/share');
+        $first->assertStatus(201);
+        $firstJson = json_decode($first->getJSON(), true);
+        $this->assertSame('welcome-to-my-blog', $firstJson['data']['slug']);
+        $this->assertSame(1, $firstJson['data']['shares_count']);
+
+        $second = $this->post('/api/v1/posts/welcome-to-my-blog/share');
+        $second->assertStatus(201);
+        $secondJson = json_decode($second->getJSON(), true);
+        $this->assertSame(2, $secondJson['data']['shares_count']);
+
+        $show = $this->get('/api/v1/posts/welcome-to-my-blog');
+        $show->assertStatus(200);
+        $showJson = json_decode($show->getJSON(), true);
+        $this->assertSame(2, (int) $showJson['data']['shares_count']);
+
+        $missing = $this->post('/api/v1/posts/does-not-exist/share');
+        $missing->assertStatus(404);
     }
 
     public function testAdminPostCrudLifecycle(): void

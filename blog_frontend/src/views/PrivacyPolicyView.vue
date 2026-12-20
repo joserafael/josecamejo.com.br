@@ -29,23 +29,10 @@
         <h2>{{ t('pp_cookies_title') }}</h2>
         <p>{{ t('pp_cookies_text') }}</p>
 
-        <div
-          style="
-            padding: 16px 20px;
-            border-radius: 12px;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin: 18px 0 24px;
-          "
-        >
-          <span style="font-size: 0.92rem">
+        <div class="privacy-consent-box">
+          <span class="privacy-consent-status">
             {{ t('cookie_status_label') }}
-            <strong style="font-family: var(--font-mono); margin-left: 6px">{{ statusLabel }}</strong>
+            <strong>{{ statusLabel }}</strong>
           </span>
           <button type="button" class="btn btn-secondary btn-sm" @click="reopenBanner">
             <AppIcon name="cookie-bite" /> {{ t('cookie_change_btn') }}
@@ -55,7 +42,7 @@
         <h2>{{ t('pp_rights_title') }}</h2>
         <p>{{ t('pp_rights_text') }}</p>
 
-        <div style="margin-top: 24px">
+        <div class="privacy-back-wrap">
           <RouterLink :to="{ path: '/', hash: '#contact' }" class="btn btn-primary btn-sm">
             <AppIcon name="envelope" /> {{ t('contact_me') }}
           </RouterLink>

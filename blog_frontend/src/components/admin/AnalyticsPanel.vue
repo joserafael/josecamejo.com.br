@@ -93,7 +93,7 @@
       </div>
 
       <div class="analytics-body">
-        <div v-if="error" class="analytics-empty" style="color: #dc2626">
+        <div v-if="error" class="analytics-empty text-danger">
           {{ error }}
         </div>
 
@@ -107,6 +107,10 @@
             <div class="analytics-kpi-mini">
               <span class="analytics-kpi-label">Visitantes Únicos</span>
               <strong class="analytics-kpi-num">{{ analytics.summary.unique_visitors }}</strong>
+            </div>
+            <div class="analytics-kpi-mini">
+              <span class="analytics-kpi-label">Compartilhamentos</span>
+              <strong class="analytics-kpi-num">{{ analytics.summary.total_shares ?? 0 }}</strong>
             </div>
             <div class="analytics-kpi-mini">
               <span class="analytics-kpi-label">Principal País</span>
@@ -285,6 +289,36 @@
               </ul>
             </div>
 
+            <!-- Top Shared Posts -->
+            <div class="analytics-card analytics-card-wide">
+              <div class="analytics-card-head">
+                <h3><i class="fas fa-share-alt"></i> Posts Mais Compartilhados</h3>
+              </div>
+              <div v-if="!analytics.top_shared_posts.length" class="analytics-empty">
+                Sem compartilhamentos registrados neste período.
+              </div>
+              <ul v-else class="analytics-list">
+                <li
+                  v-for="item in analytics.top_shared_posts"
+                  :key="item.post_id"
+                  class="analytics-list-item"
+                >
+                  <div class="analytics-item-top">
+                    <span class="analytics-item-name">
+                      {{ item.title }}
+                      <small class="analytics-sub-meta"> · {{ item.path }}</small>
+                    </span>
+                    <span class="analytics-item-val">
+                      {{ item.shares }} <small>({{ item.percentage }}%)</small>
+                    </span>
+                  </div>
+                  <div class="analytics-progress">
+                    <div class="analytics-progress-fill" :style="{ width: `${item.percentage}%` }"></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+
             <!-- Top Pages (optional) -->
             <div v-if="showTopPages" class="analytics-card analytics-card-wide">
               <div class="analytics-card-head">
@@ -352,7 +386,14 @@ const error = ref('');
 
 const analytics = reactive({
   range: { mode: 'days', from: '', to: '', group_by: 'day' },
-  summary: { total_visits: 0, unique_visitors: 0, top_country: null, top_source: null },
+  summary: {
+    total_visits: 0,
+    unique_visitors: 0,
+    total_shares: 0,
+    top_country: null,
+    top_source: null,
+    top_shared_post: null,
+  },
   timeline: [],
   countries: [],
   cities: [],
@@ -360,6 +401,7 @@ const analytics = reactive({
   operating_systems: [],
   sources: [],
   top_pages: [],
+  top_shared_posts: [],
 });
 
 const chartTitle = computed(() => {
@@ -434,11 +476,14 @@ async function loadAnalytics() {
     const res = await api.adminGetAnalytics(buildParams());
     const data = res.data || {};
     analytics.range = data.range || { mode: filterMode.value, from: '', to: '', group_by: 'day' };
-    analytics.summary = data.summary || {
+    analytics.summary = {
       total_visits: 0,
       unique_visitors: 0,
+      total_shares: 0,
       top_country: null,
       top_source: null,
+      top_shared_post: null,
+      ...(data.summary || {}),
     };
     analytics.timeline = data.timeline || [];
     analytics.countries = data.countries || [];
@@ -447,6 +492,7 @@ async function loadAnalytics() {
     analytics.operating_systems = data.operating_systems || [];
     analytics.sources = data.sources || [];
     analytics.top_pages = data.top_pages || [];
+    analytics.top_shared_posts = data.top_shared_posts || [];
   } catch (err) {
     error.value = err.message || 'Não foi possível carregar as estatísticas.';
   } finally {
