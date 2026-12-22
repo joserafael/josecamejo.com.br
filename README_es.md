@@ -1,8 +1,8 @@
-# José Rafael Camejo — Blog Personal y Portafolio
+# José Rafael Camejo — Sitio Personal y Blog
 
 🌐 **Idiomas:** [English](./README.md) | [Português (Brasil)](./README_pt-BR.md) | **Español**
 
-Portafolio personal, blog multilingüe (`PT`, `EN`, `ES`) y panel de administración completo construidos con una **API REST en CodeIgniter 4** y frontend en **Vue 3 + Vite**, orquestados con **Docker Compose**.
+Sitio personal, blog multilingüe (`PT`, `EN`, `ES`) y panel de administración completo construidos con una **API REST en CodeIgniter 4** y frontend en **Vue 3 + Vite**, orquestados con **Docker Compose**.
 
 ---
 

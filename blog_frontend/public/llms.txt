@@ -1,10 +1,10 @@
 # José Rafael Camejo
 
-> Personal portfolio and technical blog of José Rafael Camejo, a Full Stack Developer & AI Engineer specializing in PHP (CodeIgniter, CakePHP, Laravel), Ruby on Rails, Python, Vue.js, Docker, APIs, AI/LLMs, Agent Skills, and MCP. Content is published in Portuguese (pt-BR), English (en), and Spanish (es).
+> Personal website and technical blog of José Rafael Camejo, a Full Stack Developer & AI Engineer specializing in PHP (CodeIgniter, CakePHP, Laravel), Ruby on Rails, Python, Vue.js, Docker, APIs, AI/LLMs, Agent Skills, and MCP. Content is published in Portuguese (pt-BR), English (en), and Spanish (es).
 
 ## Main Pages
 
-- [Home & Portfolio](https://josecamejo.com.br/): Developer profile, technical skills, AI & Agent Skills highlights, latest articles, and contact form.
+- [Home](https://josecamejo.com.br/): Developer profile, technical skills, AI & Agent Skills highlights, latest articles, and contact form.
 - [Blog](https://josecamejo.com.br/blog): Technical articles on software engineering, AI workflows, Docker, PHP, Vue.js, and web architecture.
 - [Privacy Policy](https://josecamejo.com.br/privacy-policy): Information about cookies, analytics, and privacy preferences.
 

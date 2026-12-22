@@ -1,8 +1,8 @@
-# José Rafael Camejo — Personal Blog & Portfolio
+# José Rafael Camejo — Personal Website & Blog
 
 🌐 **Languages:** **English** | [Português (Brasil)](./README_pt-BR.md) | [Español](./README_es.md)
 
-Full-stack personal portfolio, multilingual blog (`PT`, `EN`, `ES`), and admin dashboard built with a **CodeIgniter 4 REST API** and a **Vue 3 + Vite** frontend, orchestrated with **Docker Compose**.
+Full-stack personal website, multilingual blog (`PT`, `EN`, `ES`), and admin dashboard built with a **CodeIgniter 4 REST API** and a **Vue 3 + Vite** frontend, orchestrated with **Docker Compose**.
 
 ---
 
