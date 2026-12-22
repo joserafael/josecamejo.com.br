@@ -1,5 +1,5 @@
-# Imagem de produção para a API do Blog (CodeIgniter 4 + PHP 8.6-FPM)
-FROM php:8.6-fpm-alpine
+# Imagem de produção para a API do Blog (CodeIgniter 4 + PHP 8.6.1-FPM)
+FROM php:8.6.1-fpm-alpine
 
 WORKDIR /var/www/html/blog_api
 

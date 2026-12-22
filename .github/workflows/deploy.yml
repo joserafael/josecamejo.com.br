@@ -45,10 +45,10 @@ jobs:
           npm test
           npm run build
 
-      - name: Setup PHP 8.4
+      - name: Setup PHP 8.6
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: "8.6"
           extensions: mysqli, pdo_mysql, intl, mbstring, zip, gd
           coverage: none
 
